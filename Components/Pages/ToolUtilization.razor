@@ -1,0 +1,101 @@
+﻿@page "/toolutil"
+<link href="css/ToolUtilization.css" rel="stylesheet" />
+@* @layout MainLayout *@
+@inject MesOracleService MesService
+
+<h2>Live Tool Utilization</h2>
+<button @onclick="Refresh" disabled="@isLoading">
+    @(isLoading ? "Refreshing..." : "Refresh")
+</button>
+<span style="margin-left:1rem;">
+    Last update: @lastUpdate?.ToString("HH:mm:ss") ?? "-"
+</span>
+
+<table class="tool-util-table">
+    <thead>
+        <tr>
+            <th>Tool ID</th>
+            <th>Status</th>
+            <th>Last Update</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (ToolStatusList?.Count > 0)
+        {
+            @foreach (var tool in ToolStatusList)
+            {
+                <tr>
+                    <td>@tool.ToolId</td>
+                    <td>
+                        <span class="tool-status @GetStatusClass(tool.Status)">
+                            @tool.Status
+                        </span>
+                    </td>
+                    <td>@tool.LastUpdate.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                </tr>
+            }
+        }
+        else if (!isLoading)
+        {
+            <tr>
+                <td colspan="3">No tool status data.</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    List<ToolStatus> ToolStatusList = new();
+    DateTime? lastUpdate = null;
+    bool isLoading = false;
+    private System.Timers.Timer timer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Refresh();
+        timer = new System.Timers.Timer(10000);
+        timer.Elapsed += async (_, _) => await InvokeAsync(Refresh);
+        timer.Start();
+    }
+
+    public void Dispose()
+    {
+        timer?.Stop();
+        timer?.Dispose();
+    }
+
+
+    // protected override async Task OnInitializedAsync()
+    // {
+    //     await Refresh();
+    // }
+
+    private async Task Refresh()
+    {
+        isLoading = true;
+        ToolStatusList.Clear();
+        try
+        {
+            // Use the mock for demo; replace with your DB method when ready
+            ToolStatusList = await MesService.GetLiveToolStatusAsync();
+            lastUpdate = DateTime.Now;
+        }
+        catch (Exception ex)
+        {
+            ToolStatusList = new();
+        }
+        isLoading = false;
+        StateHasChanged();
+    }
+
+    string GetStatusClass(string status) => status switch
+    {
+        "Running" => "status-running",
+        "Idle" => "status-idle",
+        "Down" => "status-down",
+        // "OR" => "status-running",
+        // "OL" => "status-idle",
+        _ => ""
+    };
+}
+

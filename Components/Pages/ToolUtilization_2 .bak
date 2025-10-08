@@ -1,0 +1,123 @@
+﻿@page "/tools"
+<link href="css/ToolUtilization_2.css" rel="stylesheet" />
+@inject MesToolService ToolService
+
+<h2>MES Tool Status</h2>
+
+@if (isLoading)
+{
+    <p>Loading tools...</p>
+}
+else if (loadError != null)
+{
+    <div style="color:red;">@loadError</div>
+}
+else
+{
+    <label for="resTypeSelect">RES_TYPE:</label>
+    <select id="resTypeSelect" @bind="selectedResType">
+        <option value="">-- Show All --</option>
+        @foreach (var type in ResTypes)
+        {
+            <option value="@type">@type</option>
+        }
+    </select>
+
+    <div class="tool-card-grid">
+        @foreach (var tool in FilteredTools)
+        {
+            var id = GetKey(tool);   // unique per card
+            <div class="eq-card @GetStatusClass(tool.RES_PRI_STS)" @key="id">
+                @* <button class="eq-card-header" @onclick="() => Toggle(tool.RES_ID)"> *@
+                <button class="eq-card-header" @onclick="() => Toggle(id)">
+                    <div class="eq-card-resid">@tool.RES_ID</div>
+                    <div class="eq-card-header-right">
+                        <span class="eq-card-status-dot"></span>
+                        <span class="eq-card-chevron @(IsOpen(id) ? "open" : "")">⌄</span>
+                    </div>
+                </button>
+
+                <div class="eq-card-divider"></div>
+
+                <div class="eq-card-body">
+                    <img src="images/equipment.png" class="eq-icon-img" alt="EQ" />
+                </div>
+
+                @* Collapsible details *@
+                <div class="eq-card-details @(IsOpen(id) ? "show" : "")">
+                    <div class="detail-row">
+                        <span class="label">Type:</span><span>@tool.RES_TYPE</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Area:</span><span>@tool.AREA_ID</span>
+                    </div>
+
+                    @* Example: ports with statuses *@
+                    <div class="ports">
+                        @foreach (var p in tool.PortInfo)  @* e.g., a List<PortInfo> *@
+                        {
+                            <div class="port-pill @(p.PORT_STATUS)">
+                                <span class="port-name">@p.PORT_ID</span>
+                                <span class="port-dot"></span>
+                            </div>
+                        }
+                    </div>
+
+                    @* room for more: recipe, lot, operator, alarms, etc. *@
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    List<MesTool> Tools = new();
+    string selectedResType = "";
+    string? loadError;
+    bool isLoading = true;
+
+
+    IEnumerable<string> ResTypes => Tools.Select(t => t.RES_TYPE).Distinct().OrderBy(x => x);
+
+    IEnumerable<MesTool> FilteredTools =>
+        string.IsNullOrWhiteSpace(selectedResType)
+        ? Tools
+        : Tools.Where(t => t.RES_TYPE == selectedResType);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Tools = await ToolService.GetAllToolsAsync();
+        }
+        catch (Exception ex)
+        {
+            loadError = $"Failed to load tools: {ex.Message}";
+        }
+        isLoading = false;
+    }
+
+    // Track open cards by unique key
+    private readonly HashSet<string> _open = new();
+
+    // Ensure uniqueness; RES_ID alone might duplicate/null
+    private static string GetKey(MesTool t) =>
+        string.IsNullOrWhiteSpace(t.RES_ID) ? $"{t.RES_TYPE}:{Guid.NewGuid()}" : $"{t.RES_TYPE}:{t.RES_ID}";
+
+    private bool IsOpen(string id) => _open.Contains(id);
+
+    private void Toggle(string id)
+    {
+        if (!_open.Add(id)) _open.Remove(id);
+        StateHasChanged();
+    }
+
+    string GetStatusClass(string? status)
+        => status?.ToUpper() switch
+        {
+            "RUN" or "RUNNING" or "ONLINE" => "eq-card-online",
+            "IDLE" or "WAIT" or "READY" => "eq-card-idle",
+            "DOWN" or "ERROR" or "OFFLINE" => "eq-card-down",
+            _ => "eq-card-unknown"
+        };
+}

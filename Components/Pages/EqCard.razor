@@ -1,0 +1,58 @@
+﻿<link href="css/EqCard.css" rel="stylesheet" />
+
+@* EqCard.razor *@
+<div class="eq-card @StatusClass" @key="CardKey" @onclick="OpenDetails">
+    <button class="eq-card-header" @onclick:stopPropagation="true" @onclick="() => isOpen = !isOpen">
+        <div class="eq-card-resid">@Tool.ResId</div>
+        <div class="eq-card-header-right">
+            <span class="eq-card-status-dot"></span>
+            <span class="eq-card-chevron @(isOpen ? "open" : "")">⌄</span>
+        </div>
+    </button>
+
+    <div class="eq-card-divider"></div>
+
+    <div class="eq-card-body">
+        <img src="images/gear.svg" class="eq-icon-img" alt="EQ" />
+    </div>
+
+    <div class="eq-card-details @(isOpen ? "show" : "")">
+        <div class="detail-row">
+            <span class="label">Type:</span><span>@Tool.ResType</span>
+        </div>
+        <div class="detail-row">
+            <span class="label">Area:</span><span>@Tool.AreaId</span>
+        </div>
+        @* Add any extra fields you want per equipment here *@
+
+        @* Example: ports with statuses *@
+        <div class="ports">
+            @foreach (var p in Tool.Ports)  @* e.g., a List<PortInfo> *@
+            {
+                <div class="port-pill @(p.TrsState)">
+                    <span class="port-name">@p.PortId</span>
+                    @* <span class="port-dot"></span> *@
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public MesTool Tool { get; set; } = default!;
+    [Parameter] public string CardKey { get; set; } = default!;
+    [Parameter] public EventCallback<MesTool> OnOpen { get; set; }
+
+    private bool isOpen;
+
+    private Task OpenDetails() => OnOpen.InvokeAsync(Tool);
+
+    // private string StatusClass => (Tool.RES_PRI_STS ?? "").ToUpper() switch
+    private string StatusClass => (Tool.ResCtrlMode ?? "").ToUpper() switch
+    {
+        "OR" => "eq-card-online",
+        "IDLE" or "WAIT" or "OL" => "eq-card-idle",
+        "DOWN" or "ERROR" or "OF" => "eq-card-down",
+        _ => "eq-card-unknown"
+    };
+}

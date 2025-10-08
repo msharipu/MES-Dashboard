@@ -1,0 +1,70 @@
+﻿@inherits LayoutComponentBase
+
+<div class="mes-layout">
+    <nav class="@($"mes-sidebar{(isCollapsed ? " collapsed" : "")}")">
+        <button class="sidebar-toggle" @onclick="ToggleSidebar">
+            @(isCollapsed ? "»" : "«")
+        </button>
+        <div class="mes-title">@(!isCollapsed ? "MES System" : "MES")</div>
+        <ul>
+            <li>
+                <NavLink href="">
+                    <span class="nav-icon">🏠</span>
+                    <span class="nav-text" style="display:@(isCollapsed ? "none" : "inline")">Dashboard</span>
+                </NavLink>
+            </li>
+            <li>
+                <NavLink href="wiptrack">
+                    <span class="nav-icon">📦</span>
+                    <span class="nav-text" style="display:@(isCollapsed ? "none" : "inline")">WIP Tracking</span>
+                </NavLink>
+            </li>
+            <li>
+                <NavLink href="history">
+                    <span class="nav-icon">🕓</span>
+                    <span class="nav-text" style="display:@(isCollapsed ? "none" : "inline")">Lot History</span>
+                </NavLink>
+            </li>
+            @* Hide the 4th li if showToolUtil is false *@
+            @if (showToolUtil)
+            {
+                <li>
+                    <NavLink href="toolutil">
+                        <span class="nav-icon">🕓</span>
+                        <span class="nav-text" style="display:@(isCollapsed ? "none" : "inline")">Live Tool Utilization</span>
+                    </NavLink>
+                </li>
+            }
+            <li>
+                <NavLink href="tools">
+                    <span class="nav-icon">🕓</span>
+                    <span class="nav-text" style="display:@(isCollapsed ? "none" : "inline")">Live Tool Utilization</span>
+                </NavLink>
+            </li>
+        </ul>
+        <button class="theme-toggle" @onclick="ToggleTheme" title="Toggle dark mode">
+            @(isDark ? "🌙" : "☀️")
+        </button>
+    </nav>
+    <main class="mes-main">
+        @Body
+    </main>
+</div>
+
+@code {
+    bool isCollapsed = false;
+    bool isDark;
+    bool showToolUtil = false; // Change to true if you want to display
+
+    void ToggleSidebar() => isCollapsed = !isCollapsed;
+
+    void ToggleTheme()
+    {
+        isDark = !isDark;
+        var theme = isDark ? "dark" : "";
+        JS.InvokeVoidAsync("setBodyClass", theme);
+    }
+
+    [Inject]
+    IJSRuntime JS { get; set; }
+}

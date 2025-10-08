@@ -1,0 +1,64 @@
+﻿<link href="css/PortCard.css" rel="stylesheet" />
+
+@* PortCard.razor *@
+<div class="port-card" data-state="@Port.TrsState">
+    <div class="port-card-head">
+        <div class="port-title">@Port.PortId</div>
+        <div class="port-seq">Seq: @Port.PortSeq</div>
+    </div>
+
+    <div class="port-row">
+        <span class="label">Description</span><span>@Port.PortDesc</span>
+    </div>
+
+    <div class="port-row two">
+        <div><span class="label">Port Type</span><span>@Port.PortType</span></div>
+        <div><span class="label">State</span><span>@Port.TrsState</span></div>
+        @* <div><span class="label">Add Type</span><span>@Port.AddPortType</span></div> *@
+    </div>
+
+    <div class="port-row two">
+        <div><span class="label">Lot ID</span><span>@Port.LotId</span></div>
+        <div><span class="label">Carrier ID</span><span>@Port.CrrId</span></div>
+    </div>
+
+    <div class="port-row two">
+        <div><span class="label">Access Mode</span><span>@Port.AccState</span></div>
+        <div><span class="label">BCR Status</span><span>@Port.BcrStatusFlag</span></div>
+    </div>
+
+    <div class="port-row two">
+        <div><span class="label">Assoc. State</span><span>@Port.AscState</span></div>
+        <div><span class="label">Assoc. Obj ID</span><span>@Port.AscObjId</span></div>
+    </div>
+
+    <div class="port-row two">
+        <div><span class="label">Reserv. State</span><span>@Port.RsvState</span></div>
+        <div><span class="label">Reserv. Obj ID</span><span>@Port.RsvObjId</span></div>
+    </div>
+
+    <div class="port-row two">
+        <div><span class="label">Update User</span><span>@FormatDate(Port.UpdateUserId)</span></div>
+        <div><span class="label">Update Time</span><span>@FormatDate(Port.UpdateTime)</span></div>
+    </div>
+    @* <div class="port-row two">
+        
+        
+    </div> *@
+
+    @* <div class="port-row two">
+        <div><span class="label">Port Batch</span><span>@Port.PortBatch</span></div>
+        <div></div>
+    </div> *@
+</div>
+
+@code {
+    [Parameter] public PortDetail Port { get; set; } = new();
+
+    string FormatDate(string s)
+    {
+        if (string.IsNullOrWhiteSpace(s) || s.Length < 8) return "";
+        try { return DateTime.ParseExact(s[..14], "yyyyMMddHHmmss", null).ToString("yyyy-MM-dd HH:mm"); }
+        catch { return s; }
+    }
+}

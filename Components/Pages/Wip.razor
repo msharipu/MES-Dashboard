@@ -1,0 +1,231 @@
+﻿@page "/wiptrack"
+<link href="css/Wip.css" rel="stylesheet" />
+@inject WipService WipService
+
+<h2 class="page-title">Work In Process</h2>
+
+<!-- Filters / Actions -->
+<div class="wip-toolbar">
+  <div class="filters">
+    <label>Type</label>
+    <select @bind="selectedType">
+      <option value="">All</option>
+      @foreach (var t in Types) { <option value="@t">@t</option> }
+    </select>
+
+    <label>Area</label>
+    <select @bind="selectedArea">
+      <option value="">All</option>
+      @foreach (var a in Areas) { <option value="@a">@a</option> }
+    </select>
+
+    <label>Status</label>
+    <select @bind="selectedStatus">
+      <option value="">All</option>
+      @foreach (var s in Statuses) { <option value="@s">@s</option> }
+    </select>
+
+    <input class="search" placeholder="Search lot / product / tool" @bind="search" />
+  </div>
+
+  <div class="actions">
+    <label class="auto">
+      <input type="checkbox" @bind="autoRefresh" />
+      Auto-refresh (20s)
+    </label>
+    <button class="btn" @onclick="RefreshAsync" disabled="@isLoading">
+      @(isLoading ? "Refreshing..." : "Refresh")
+    </button>
+  </div>
+</div>
+
+<!-- KPI cards -->
+<div class="kpi-row">
+  <div class="kpi-card">
+    <div class="kpi-label">Total WIP</div>
+    <div class="kpi-value">@Filtered.Count()</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Running</div>
+    <div class="kpi-value">@Filtered.Count(x => x.Status == "RUN")</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Waiting</div>
+    <div class="kpi-value">@Filtered.Count(x => x.Status == "WAIT")</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Hold</div>
+    <div class="kpi-value text-danger">@Filtered.Count(x => x.Status == "HOLD")</div>
+  </div>
+</div>
+
+@if (!string.IsNullOrEmpty(error))
+{
+  <div class="error">@error</div>
+}
+
+<!-- WIP table -->
+<table class="wip-table">
+  <thead>
+    <tr>
+      <th>Lot ID</th>
+      <th>Product</th>
+      <th>Type</th>
+      <th>Area</th>
+      <th>Operation</th>
+      <th>Step</th>
+      <th>Tool</th>
+      <th>Qty</th>
+      <th>Start</th>
+      <th>Aging</th>
+      <th>Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    @foreach (var r in Paged)
+    {
+      <tr>
+        <td class="mono">@r.LotId</td>
+        <td>@r.Product</td>
+        <td>@r.Type</td>
+        <td>@r.Area</td>
+        <td>@r.Operation</td>
+        <td>@r.Step</td>
+        <td>@r.ToolId</td>
+        <td class="mono">@r.Qty</td>
+        <td>@r.StartTime.ToString("yyyy-MM-dd HH:mm")</td>
+        <td>@FormatAging(r.StartTime)</td>
+        <td><span class="chip @ChipClass(r.Status)">@r.Status</span></td>
+      </tr>
+    }
+  </tbody>
+</table>
+
+<!-- Pagination -->
+@if (TotalPages > 1)
+{
+  <div class="pager">
+    <button class="btn" @onclick="Prev" disabled="@(_page==1)">‹ Prev</button>
+    <span>Page @_page / @TotalPages</span>
+    <button class="btn" @onclick="Next" disabled="@(_page==TotalPages)">Next ›</button>
+  </div>
+}
+
+@code {
+  // --- State ---
+  private List<WipRow> All = new();
+  private string? error;
+  private bool isLoading;
+  private string selectedType = "";
+  private string selectedArea = "";
+  private string selectedStatus = "";
+  private string search = "";
+  private int _page = 1;
+  private int pageSize = 25;
+  private System.Timers.Timer? timer;
+  private bool autoRefresh = false;
+
+  // --- Derived lists (recomputed after load/filter change) ---
+  private List<string> Types = new();
+  private List<string> Areas = new();
+  private List<string> Statuses = new() { "RUN", "WAIT", "HOLD", "DONE" };
+
+  protected override async Task OnInitializedAsync()
+  {
+    await LoadAsync();
+    SetupTimer();
+  }
+
+  private void SetupTimer()
+  {
+    timer = new System.Timers.Timer(20000);
+    timer.Elapsed += async (_, __) =>
+    {
+      if (autoRefresh)
+        await InvokeAsync(RefreshAsync);
+    };
+    timer.Start();
+  }
+
+  public void Dispose()
+  {
+    if (timer != null)
+    {
+      timer.Stop();
+      timer.Dispose();
+      timer = null;
+    }
+  }
+
+  private async Task LoadAsync()
+  {
+    isLoading = true;
+    error = null;
+    try
+    {
+      // load from your Oracle-backed service
+      All = await WipService.GetWipAsync();
+      RebuildLookups();
+      _page = 1;
+    }
+    catch (Exception ex)
+    {
+      error = "Failed to load WIP: " + ex.Message;
+    }
+    finally
+    {
+      isLoading = false;
+      StateHasChanged();
+    }
+  }
+
+  private void RebuildLookups()
+  {
+    Types = All.Select(x => x.Type).Where(x => !string.IsNullOrWhiteSpace(x))
+              .Distinct().OrderBy(x => x).ToList();
+    Areas = All.Select(x => x.Area).Where(x => !string.IsNullOrWhiteSpace(x))
+              .Distinct().OrderBy(x => x).ToList();
+  }
+
+  private IEnumerable<WipRow> Filtered =>
+    All.Where(x =>
+      (string.IsNullOrWhiteSpace(selectedType)   || x.Type == selectedType) &&
+      (string.IsNullOrWhiteSpace(selectedArea)   || x.Area == selectedArea) &&
+      (string.IsNullOrWhiteSpace(selectedStatus) || x.Status == selectedStatus) &&
+      (string.IsNullOrWhiteSpace(search) ||
+         (x.LotId?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+         (x.Product?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
+         (x.ToolId?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
+      )
+    );
+
+  private IEnumerable<WipRow> Paged => Filtered.Skip(( _page - 1) * pageSize).Take(pageSize);
+  private int TotalPages => Math.Max(1, (int)Math.Ceiling(Filtered.Count() / (double)pageSize));
+
+  private string ChipClass(string? st) => (st ?? "").ToUpper() switch
+  {
+    "RUN"  => "chip-run",
+    "WAIT" => "chip-wait",
+    "HOLD" => "chip-hold",
+    "DONE" => "chip-done",
+    _      => "chip-unknown"
+  };
+
+  private string FormatAging(DateTime start)
+  {
+    var span = DateTime.Now - start;
+    var d = (int)span.TotalDays;
+    var h = span.Hours;
+    return d > 0 ? $"{d}d {h}h" : $"{span.Hours}h {span.Minutes}m";
+  }
+
+  private async Task RefreshAsync()
+  {
+    await LoadAsync();
+  }
+
+  private void Prev() { if (_page > 1) _page--; }
+  private void Next() { if (_page < TotalPages) _page++; }
+}
+
+

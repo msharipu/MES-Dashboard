@@ -1,0 +1,191 @@
+﻿@page "/tools"
+<link href="css/ToolUtilization_2.css" rel="stylesheet" />
+@using MauiApp1.Components
+@inject MesToolService ToolService
+
+<h2>MES Tool Status</h2>
+
+
+
+@if (isLoading)
+{
+    <p>Loading tools...</p>
+}
+else if (loadError != null)
+{
+    <div style="color:red;">@loadError</div>
+}
+else
+{
+    <label for="resTypeSelect">Type:</label>
+    <select id="resTypeSelect" @bind="selectedResType">
+        <option value="">-- Show All --</option>
+        @foreach (var type in ResTypes)
+        {
+            <option value="@type">@type</option>
+        }
+    </select>
+
+    <label for="areaSelect" style="margin-left:1rem;">Area:</label>
+    <select id="areaSelect" @bind="selectedArea">
+        <option value="">-- Show All --</option>
+        @foreach (var area in Areas)
+        {
+            <option value="@area">@area</option>
+        }
+    </select>
+
+    <label for="toolCount" style="margin-left:1rem;">Tool Count: @FilteredTools.Count()</label>
+    @* <label for="resTypeSelect">Area:</label>
+    <select id="resTypeSelect" @bind="selectedResType">
+        <option value="">-- Show All --</option>
+        @foreach (var area in Areas)
+        {
+            <option value="@area">@area</option>
+        }
+    </select> *@
+
+
+    <div class="tool-card-grid @(showDetails ? "grid-leave" : null)">
+        @foreach (var tool in FilteredTools)
+        {
+            <EqCard @key="tool.ResId"
+                    Tool="tool"
+                    CardKey="@($"{tool.ResType}:{tool.ResId}")"
+                    OnOpen="HandleOpen" />
+        }
+    </div>
+
+    @* <div class="tool-card-grid">
+
+        @foreach (var tool in FilteredTools)
+        {
+            <EqCard @key="tool.RES_ID" Tool="tool" CardKey="@($"{tool.RES_TYPE}:{tool.RES_ID}")" />
+        }
+
+    </div> *@
+
+    @if (showDetails && selected is not null)
+    {
+        <div class="detail-overlay show" @onclick="Close">
+            <div class="detail-sheet" @onclick:stopPropagation="true">
+                <button class="sheet-close" title="Close" @onclick="Close">✕</button>
+
+                <header class="sheet-header">
+                    <h2>@selected.ResId</h2>
+                    <span class="badge">@selected.ResType</span>
+                    <span class="sub">@selected.AreaId</span>
+                </header>
+
+                <section class="sheet-grid">
+                    <div>
+                        <h4>Status</h4>
+                        <p>@selected.ResPriSts</p>
+                    </div>
+                    <div>
+                        <h4>Last Start</h4>
+                        <p>@FormatDate(selected.LastStartTime)</p>
+                    </div>
+                    <div>
+                        <h4>Last End</h4>
+                        <p>@FormatDate(selected.LastEndTime)</p>
+                    </div>
+                    <div>
+                        <h4>Last Down</h4>
+                        <p>@FormatDate(selected.LastDownTime)</p>
+                    </div>
+                    <div>
+                        <h4>Online Status</h4>
+                        <p>@selected.ResCtrlMode</p>
+                    </div>
+                </section>
+
+                @* Ports, recipes, alarms, anything you like *@
+                <section>
+                    <h3>Ports</h3>
+                    @* <div class="ports">
+                        @foreach (var p in (selected.PortInfo ?? new()))
+                        {
+                            <div class="port-pill @p.PORT_STATUS">
+                                <span class="port-name">@p.PORT_ID</span>
+                                <span class="port-dot"></span>
+                            </div>
+                        }
+                    </div> *@
+                    @if ((selected?.Ports?.Count ?? 0) == 0)
+                    {
+                        <p style="color:#777;">No ports found.</p>
+                    }
+                    else
+                    {
+                        <div class="port-card-grid">
+                            @foreach (var p in selected!.Ports!)
+                            {
+                                <PortCard Port="p" />
+                            }
+                        </div>
+                    }
+                </section>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    List<MesTool> Tools = new();
+    string selectedResType = "";
+    string selectedArea = "";
+    string? loadError;
+    bool isLoading = true;
+
+
+    IEnumerable<string> ResTypes => Tools.Select(t => t.ResType).Distinct().OrderBy(x => x);
+    IEnumerable<string> Areas => Tools.Select(t => t.AreaId).Distinct().OrderBy(x => x);
+
+    // IEnumerable<MesTool> FilteredTools =>
+    //     string.IsNullOrWhiteSpace(selectedResType)
+    //     ? Tools
+    //     : Tools.Where(t => t.RES_TYPE == selectedResType);
+    IEnumerable<MesTool> FilteredTools =>
+    Tools.Where(t =>
+        (string.IsNullOrWhiteSpace(selectedResType) || t.ResType == selectedResType) &&
+        (string.IsNullOrWhiteSpace(selectedArea) || t.AreaId == selectedArea)
+    );
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Tools = await ToolService.GetAllToolsAsync();
+        }
+        catch (Exception ex)
+        {
+            loadError = $"Failed to load tools: {ex.Message}";
+        }
+        isLoading = false;
+    }
+
+    MesTool? selected;
+    bool showDetails;
+
+    void HandleOpen(MesTool t)
+    {
+        selected = t;
+        showDetails = true;
+        StateHasChanged();
+    }
+
+
+    void Close()
+    {
+        showDetails = false;
+        selected = null;
+    }
+
+    string FormatDate(string s)
+    {
+        if (string.IsNullOrWhiteSpace(s) || s.Length < 8) return "";
+        try { return DateTime.ParseExact(s[..14], "yyyyMMddHHmmss", null).ToString("yyyy-MM-dd HH:mm"); }
+        catch { return s; }
+    }
+}

@@ -1,0 +1,85 @@
+﻿/* container inside overlay */
+.port-card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+    margin-top: 10px;
+}
+
+/* individual card */
+.port-card {
+    background: var(--mes-card-bg, #fff);
+    border: 1px solid rgba(0,0,0,.08);
+    border-radius: 10px;
+    box-shadow: 0 6px 16px rgba(0,0,0,.1);
+    padding: 12px 14px;
+}
+
+/* header line */
+.port-card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 2px solid rgba(0,0,0,.15);
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+}
+
+.port-title {
+    font-weight: 700;
+    letter-spacing: .3px;
+}
+
+.port-seq {
+    color: #777;
+    font-size: .92rem;
+}
+
+/* rows */
+.port-row {
+    display: flex;
+    gap: 10px;
+    margin: 6px 0;
+}
+
+    .port-row .label {
+        min-width: 140px;
+        color: #666;
+    }
+
+    .port-row.two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 18px;
+    }
+
+        .port-row.two .label {
+            min-width: auto;
+        }
+
+    /* compact text wrapping */
+    .port-row span {
+        overflow-wrap: anywhere;
+    }
+
+/* optional status colors per TransferState on the card border */
+.port-card[data-state="INSERVICE"],
+.port-card[data-state="OUTOFSERVICE"],
+.port-card[data-state="TB"] {
+    border-color: #f2b9b9;
+    background-color: #f2b9b9;
+}
+
+.port-card[data-state="LDCM"],
+.port-card[data-state="RTL"] {
+    border-color: #bde7c5;
+}
+
+.port-card[data-state="UDCM"],
+.port-card[data-state="RTU"] {
+    border-color: #f3e7a6;
+}
+
+.label {
+    margin: 10px
+}

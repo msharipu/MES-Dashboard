@@ -1,0 +1,43 @@
+﻿.tool-util-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--mes-card-bg);
+    border-radius: 10px;
+    box-shadow: var(--mes-shadow);
+    margin-top: 1.5rem;
+}
+
+    .tool-util-table th, .tool-util-table td {
+        padding: 12px 20px;
+        border-bottom: 1px solid #eee;
+        font-size: 1.07rem;
+    }
+
+    .tool-util-table th {
+        background: var(--mes-table-head);
+        color: var(--mes-table-head-text);
+    }
+
+.tool-status {
+    display: inline-block;
+    min-width: 72px;
+    padding: 5px 12px;
+    border-radius: 12px;
+    font-weight: bold;
+    text-align: center;
+}
+
+.status-running {
+    background: #C2FFD4;
+    color: #2e7d32;
+}
+
+.status-idle {
+    background: #FFF9C4;
+    color: #f9a825;
+}
+
+.status-down {
+    background: #FFD2D2;
+    color: #d32f2f;
+}

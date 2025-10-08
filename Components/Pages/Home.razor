@@ -1,0 +1,83 @@
+﻿@page "/"
+@inject MesOracleService MesService
+
+<PageTitle>MES Dashboard</PageTitle>
+
+<div class="dashboard-header">
+    <h1>MES Dashboard</h1>
+</div>
+
+<div class="dashboard-cards">
+    <div class="dashboard-card">
+        <span class="title">WIP Count</span>
+        <span class="value">@WipCount</span>
+    </div>
+    <div class="dashboard-card">
+        <span class="title">Lots on Hold</span>
+        <span class="value text-danger">@LotsOnHold</span>
+    </div>
+    <div class="dashboard-card">
+        <span class="title">Throughput</span>
+        <span class="value">@Throughput</span>
+    </div>
+</div>
+
+<div class="dashboard-header">
+    <h3 style="margin-top:2rem;">Recent Lots</h3>
+</div>
+
+<button @onclick="TestConnection">Test DB Connection</button>
+<p>@result</p>
+
+@code {
+    string result = "";
+
+    async Task TestConnection()
+    {
+        bool success = await MesService.TestConnectionAsync();
+        result = success ? "Connection successful!" : "Failed to connect.";
+    }
+}
+
+<table class="recent-lots">
+    <thead>
+        <tr>
+            <th>Lot ID</th>
+            <th>Status</th>
+            <th>Step</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var lot in RecentLots)
+        {
+            <tr>
+                <td>@lot.LotId</td>
+                <td>@lot.Status</td>
+                <td>@lot.Step</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+
+
+@code {
+    int WipCount = 128;
+    int LotsOnHold = 4;
+    int Throughput = 36;
+
+    List<LotInfo> RecentLots = new()
+    {
+        new LotInfo { LotId="LOT-1022", Status="WIP", Step="ETCH" },
+        new LotInfo { LotId="LOT-1088", Status="Hold", Step="Bake" },
+        new LotInfo { LotId="LOT-1231", Status="Complete", Step="Dicing" },
+        new LotInfo { LotId="LOT-1121", Status="WIP", Step="Coat" }
+    };
+
+    class LotInfo
+    {
+        public string LotId { get; set; }
+        public string Status { get; set; }
+        public string Step { get; set; }
+    }
+}

@@ -1,0 +1,177 @@
+﻿.eq-card {
+    width: 160px;
+    border-radius: 10px;
+    border: 1px solid rgba(0,0,0,.08);
+    background: #fff;
+    box-shadow: 0 6px 16px rgba(0,0,0,.12);
+    overflow: hidden;
+    transition: box-shadow .18s, transform .06s;
+}
+
+    .eq-card:hover {
+        box-shadow: 0 10px 24px rgba(0,0,0,.18);
+        transform: translateY(-1px);
+    }
+
+.eq-card-header {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+}
+
+.eq-card-resid {
+    font-weight: 700;
+    letter-spacing: .4px;
+}
+
+.eq-card-header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.eq-card-status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #999;
+    display: inline-block;
+}
+
+.eq-card-chevron {
+    transition: transform .18s;
+}
+
+    .eq-card-chevron.open {
+        transform: rotate(180deg);
+    }
+
+.eq-card-divider {
+    height: 2px;
+    background: #222;
+    margin: 0 8px;
+}
+
+.eq-card-body {
+    height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.eq-icon-img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    display: block;
+}
+
+.eq-card-details {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height .25s ease, padding .2s ease, opacity .2s ease;
+    padding: 0 10px;
+    opacity: 0;
+}
+
+    .eq-card-details.show {
+        max-height: 200px;
+        padding: 8px 10px 10px;
+        opacity: 1;
+    }
+
+.detail-row {
+    display: flex;
+    gap: 8px;
+    font-size: .92rem;
+    margin: 4px 0;
+}
+
+    .detail-row .label {
+        color: #666;
+        min-width: 52px;
+    }
+
+/* Status background colors */
+.eq-card-online {
+    background: #c8f7c1;
+}
+
+.eq-card-idle {
+    background: #fffac4;
+}
+
+.eq-card-down {
+    background: #ffd2d2;
+}
+
+.eq-card-unknown {
+    background: #f0f0f0;
+}
+
+/* Ports row */
+.ports {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.port-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-size: .85rem;
+    background: #f1f1f1;
+    color: #222;
+}
+
+    .port-pill .port-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #bbb;
+        display: inline-block;
+    }
+
+    .port-card.LDCM, 
+    .port-pill.RTL {
+        background: #C2FFD4;
+        color: #2e7d32;
+    }
+
+        .port-card.LDCM .port-dot,
+        .port-pill.RTL .port-dot {
+            background: #2e7d32;
+        }
+
+    .port-card.UDCM, 
+    .port-pill.RTU {
+        background: #FFF9C4;
+        color: #b8860b;
+    }
+
+        .port-card.UDCM .port-dot,
+        .port-pill.RTU .port-dot {
+            background: #b8860b;
+        }
+
+    .port-card.INSERVICE,
+    .port-card.OUTOFSERVICE, 
+    .port-pill.TB {
+        background: #FFD2D2;
+        color: #b71c1c;
+    }
+
+        .port-card.INSERVICE .port-dot,
+        .port-card.OUTOFSERVICE .port-dot,
+        .port-pill.TB .port-dot {
+            background: #b71c1c;
+        }
