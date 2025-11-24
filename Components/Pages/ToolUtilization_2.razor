@@ -1,112 +1,106 @@
-﻿@page "/tools"
-<link href="css/ToolUtilization_2.css" rel="stylesheet" />
-@using MauiApp1.Components
-@* @inject MesToolService ToolService *@
+﻿@page "/tool-utilization"
 @inject ToolService ToolService
+@using MauiApp1.Components
 
-<h2>MES Tool Status</h2>
-
-
+<div class="page-header mb-3">
+    <h2 class="page-title">MES Tool Status</h2>
+</div>
 
 @if (isLoading)
 {
-    <p>Loading tools...</p>
+    <div class="alert alert-info">Loading tools...</div>
 }
 else if (loadError != null)
 {
-    <div style="color:red;">@loadError</div>
+    <div class="alert alert-danger">@loadError</div>
 }
 else
 {
-    <!-- Filters / Actions -->
-    <div class="res-toolbar">
-      <div class="filters">
-        <label>Type</label>
-        <select @bind="selectedResType">
-          <option value="">-- Show All --</option>
-          @foreach (var t in ResTypes) { <option value="@t">@t</option> }
-        </select>
+    <!-- Filters -->
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="row g-2">
+                <div class="col-sm-3">
+                    <label class="form-label">Type</label>
+                    <select class="form-select" @bind="selectedResType">
+                        <option value="">-- Show All --</option>
+                        @foreach (var t in ResTypes) { <option value="@t">@t</option> }
+                    </select>
+                </div>
 
-        <label>Area</label>
-        <select @bind="selectedArea">
-          <option value="">-- Show All --</option>
-          @foreach (var a in Areas) { <option value="@a">@a</option> }
-        </select>
+                <div class="col-sm-3">
+                    <label class="form-label">Area</label>
+                    <select class="form-select" @bind="selectedArea">
+                        <option value="">-- Show All --</option>
+                        @foreach (var a in Areas) { <option value="@a">@a</option> }
+                    </select>
+                </div>
 
-        <label for="toolCount" style="margin-left:1rem;">Tool Count: @FilteredTools.Count()</label>
-      </div>
-
-      
+                <div class="col-sm-3 d-flex align-items-end">
+                    <span class="text-secondary">Tool Count: <b>@FilteredTools.Count()</b></span>
+                </div>
+            </div>
+        </div>
     </div>
 
-
-
-    <div class="tool-card-grid @(showDetails ? "grid-leave" : null)">
+    <!-- Tools Grid -->
+    <div class="row row-cards">
         @foreach (var tool in FilteredTools)
         {
-            <EqCard @key="tool.ResId"
-                    Tool="tool"
-                    CardKey="@($"{tool.ResType}:{tool.ResId}")"
-                    OnOpen="HandleOpen" />
+            <div class="col-sm-6 col-lg-4 col-xl-3">
+                <EqCard Tool="tool"
+                        CardKey="@($"{tool.ResType}:{tool.ResId}")"
+                        OnOpen="HandleOpen" />
+            </div>
         }
     </div>
 
-
-    @if (showDetails && selected is not null)
+    <!-- Details Modal -->
+    @if (showDetails && selected != null)
     {
-        <div class="detail-overlay show" @onclick="Close">
-            <div class="detail-sheet" @onclick:stopPropagation="true">
-                <button class="sheet-close" title="Close" @onclick="Close">✕</button>
+        <div class="modal modal-blur fade show d-block">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3 class="modal-title">@selected.ResId</h3>
+                        <button type="button" class="btn-close" @onclick="Close"></button>
+                    </div>
+                    <div class="modal-body">
 
-                <header class="sheet-header">
-                    <h2>@selected.ResId</h2>
-                    <span class="badge">@selected.ResType</span>
-                    <span class="sub">@selected.AreaId</span>
-                </header>
-
-                <section class="sheet-grid">
-                    <div>
-                        <h4>Status</h4>
-                        <p>@selected.ResPriSts</p>
-                    </div>
-                    <div>
-                        <h4>Last Start</h4>
-                        <p>@FormatDate(selected.LastStartTime)</p>
-                    </div>
-                    <div>
-                        <h4>Last End</h4>
-                        <p>@FormatDate(selected.LastEndTime)</p>
-                    </div>
-                    <div>
-                        <h4>Last Down</h4>
-                        <p>@FormatDate(selected.LastDownTime)</p>
-                    </div>
-                    <div>
-                        <h4>Online Status</h4>
-                        <p>@selected.ResCtrlMode</p>
-                    </div>
-                </section>
-
-                @* Ports, recipes, alarms, anything you like *@
-                <section>
-                    <h3>Ports</h3>
-
-                    @if ((selected?.Ports?.Count ?? 0) == 0)
-                    {
-                        <p style="color:#777;">No ports found.</p>
-                    }
-                    else
-                    {
-                        <div class="port-card-grid">
-                            @foreach (var p in selected!.Ports!)
-                            {
-                                <PortCard Port="p" />
-                            }
+                        <!-- Grid -->
+                        <div class="row g-2 mb-3">
+                            <div class="col-sm-4"><b>Status:</b> @selected.ResPriSts</div>
+                            <div class="col-sm-4"><b>Last Start:</b> @FormatDate(selected.LastStartTime)</div>
+                            <div class="col-sm-4"><b>Last End:</b> @FormatDate(selected.LastEndTime)</div>
+                            <div class="col-sm-4"><b>Last Down:</b> @FormatDate(selected.LastDownTime)</div>
+                            <div class="col-sm-4"><b>Ctrl Mode:</b> @selected.ResCtrlMode</div>
                         </div>
-                    }
-                </section>
+
+                        <!-- Ports -->
+                        <h3 class="card-title mt-3">Ports</h3>
+                        @if ((selected?.Ports?.Count ?? 0) == 0)
+                        {
+                            <p class="text-muted">No ports found.</p>
+                        }
+                        else
+                        {
+                            <div class="row">
+                                @foreach (var p in selected.Ports)
+                                {
+                                    <div class="col-sm-6 col-md-4">
+                                        <PortCard Port="p" />
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" @onclick="Close">Close</button>
+                    </div>
+                </div>
             </div>
         </div>
+        <div class="modal-backdrop fade show"></div>
     }
 }
 
@@ -117,49 +111,31 @@ else
     string? loadError;
     bool isLoading = true;
 
-
     IEnumerable<string> ResTypes => Tools.Select(t => t.ResType).Distinct().OrderBy(x => x);
     IEnumerable<string> Areas => Tools.Select(t => t.AreaId).Distinct().OrderBy(x => x);
 
     IEnumerable<MesTool> FilteredTools =>
-    Tools.Where(t =>
-        (string.IsNullOrWhiteSpace(selectedResType) || t.ResType == selectedResType) &&
-        (string.IsNullOrWhiteSpace(selectedArea) || t.AreaId == selectedArea)
-    );
+        Tools.Where(t =>
+            (string.IsNullOrWhiteSpace(selectedResType) || t.ResType == selectedResType) &&
+            (string.IsNullOrWhiteSpace(selectedArea) || t.AreaId == selectedArea)
+        );
 
     protected override async Task OnInitializedAsync()
     {
-        try
-        {
-            Tools = await ToolService.GetAllToolsAsync();
-        }
-        catch (Exception ex)
-        {
-            loadError = $"Failed to load tools: {ex.Message}";
-        }
+        try { Tools = await ToolService.GetAllToolsAsync(); }
+        catch (Exception ex) { loadError = $"Failed to load tools: {ex.Message}"; }
         isLoading = false;
     }
 
     MesTool? selected;
     bool showDetails;
 
-    void HandleOpen(MesTool t)
-    {
-        selected = t;
-        showDetails = true;
-        StateHasChanged();
-    }
-
-
-    void Close()
-    {
-        showDetails = false;
-        selected = null;
-    }
+    void HandleOpen(MesTool t) { selected = t; showDetails = true; }
+    void Close() { showDetails = false; selected = null; }
 
     string FormatDate(string s)
     {
-        if (string.IsNullOrWhiteSpace(s) || s.Length < 8) return "";
+        if (string.IsNullOrWhiteSpace(s) || s.Length < 14) return "";
         try { return DateTime.ParseExact(s[..14], "yyyyMMddHHmmss", null).ToString("yyyy-MM-dd HH:mm"); }
         catch { return s; }
     }

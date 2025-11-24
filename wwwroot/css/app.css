@@ -1,378 +1,65 @@
-﻿.mes-layout {
-    display: flex;
-    min-height: 100vh;
-    /* important for sticky to work – no overflow here */
-    overflow: visible;
-    background: #f4f7fb;
-    align-items: flex-start; /* prevents stretching */
+﻿:root {
+    --tblr-body-bg: #f5f7fb;
+    --tblr-body-color: #1f1f1f;
 }
 
-.mes-sidebar {
-    position: sticky;
-    top: 0;
-    height: 100vh; /* full viewport height */
-    width: 200px;
-    min-width: 200px;
-    transition: width 0.2s;
-    overflow-y: auto; /* sidebar own scroll if menu is long */
-}
-
-    .mes-sidebar.collapsed {
-        width: 56px;
-        min-width: 56px;
-    }
-
-.mes-main {
-    flex: 1;
-    height: 100vh; /* makes the main area scroll independently */
-    padding: 40px 32px;
-    overflow-y: auto;
-}
-
-.mes-title {
-    font-size: 1.5rem;
-    font-weight: bold;
-    padding-left: 24px;
-    transition: opacity 0.2s, font-size 0.2s;
-}
-
-
-.mes-sidebar.collapsed .mes-title {
-    font-size: 1.1rem;
-    opacity: 0.7;
-    text-align: center;
-    padding-left: 0;
-}
-
-.mes-sidebar ul {
-    /*list-style: none;
-    padding: 0;
-    margin: 0;*/
-    margin-top: 1rem;
-    /*width: 100%;*/
-}
-
-.mes-sidebar li {
-    width: 100%;
-    /*margin-bottom: 1rem;*/
-}
-
-.mes-sidebar a {
-    color: #fff;
-    text-decoration: none;
-    padding: 0.75rem 2rem;
-    display: block;
-    font-size: 1.1rem;
-    border-radius: 0 20px 20px 0;
-    transition: background 0.2s;
-}
-
-    .mes-sidebar a.active, .mes-sidebar a:hover {
-        background: #435585;
-    }
-
-.mes-sidebar .nav-icon {
+.nav-link-icon {
+    width: 1.75rem;
     display: inline-block;
-    width: 12px;
     text-align: center;
-    font-size: 1.2rem;
-}
-
-.mes-sidebar .nav-text {
-    margin-left: 8px;
-    transition: opacity 0.2s;
-}
-
-.mes-sidebar.collapsed .nav-text {
-    opacity: 0;
-    width: 0;
-    margin: 0;
-    padding-left: 0;
-    display: none !important;
-}
-
-.sidebar-toggle {
-    background: transparent;
-    color: var(--mes-sidebar-link);
-    border: none;
-    font-size: 1.3rem;
-    margin: 0 0 1.5rem 16px;
-    cursor: pointer;
-    transition: color 0.2s;
-    outline: none;
-}
-
-    .sidebar-toggle:hover {
-        color: var(--mes-sidebar-link-hover);
-    }
-
-/*.mes-main {
-    flex: 1;
-    padding: 40px 32px;
-}*/
-
-.dashboard-header h1 {
-    font-size: 2.5rem;
-    font-weight: bold;
-    color: #263159;
-}
-
-.dashboard-cards {
-    display: flex;
-    gap: 24px;
-    margin-bottom: 2rem;
-}
-
-.dashboard-card {
-    background: #fff;
-    border-radius: 16px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-    padding: 24px 32px;
-    min-width: 170px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-
-    .dashboard-card .title {
-        color: #888;
-        font-size: 1.1rem;
-    }
-
-    .dashboard-card .value {
-        font-size: 2.2rem;
-        font-weight: bold;
-        margin-top: 12px;
-    }
-
-.text-danger {
-    color: #d32f2f;
-}
-
-.recent-lots {
-    width: 100%;
-    background: #fff;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.03);
-    border-collapse: collapse;
-    font-size: 1rem;
-}
-
-    .recent-lots th, .recent-lots td {
-        padding: 12px 18px;
-        border-bottom: 1px solid #eee;
-    }
-
-    .recent-lots th {
-        background: #f4f7fb;
-        color: #263159;
-        font-weight: bold;
-    }
-
-:root {
-    --mes-bg: #f4f7fb;
-    --mes-card-bg: #fff;
-    --mes-sidebar-bg: #263159;
-    --mes-sidebar-link: #fff;
-    --mes-sidebar-link-hover: #435585;
-    --nav-bar-mes-title: #dde8e9;
-    --mes-title: #23273a;
-    --mes-table-head: #f4f7fb;
-    --mes-table-head-text: #263159;
-    --mes-danger: #d32f2f;
-    --mes-shadow: 0 2px 8px rgba(0,0,0,0.04);
-}
-
-body.dark {
-    --mes-bg: #181c24;
-    --mes-card-bg: #23273a;
-    --mes-sidebar-bg: #16192a;
-    --mes-sidebar-link: #fff;
-    --mes-sidebar-link-hover: #263159;
-    --mes-title: #e8eaee;
-    --mes-table-head: #23273a;
-    --mes-table-head-text: #fff;
-    --mes-danger: #ff8989;
-    --mes-shadow: 0 2px 8px rgba(0,0,0,0.16);
-}
-
-.mes-layout {
-    background: var(--mes-bg);
-}
-
-.mes-sidebar {
-    background: var(--mes-sidebar-bg);
-    color: var(--mes-sidebar-link);
-}
-
-.mes-title {
-    /*color: var(--mes-title);*/
-    color: var(--nav-bar-mes-title);
-}
-
-.mes-sidebar a {
-    color: var(--mes-sidebar-link);
-}
-
-    .mes-sidebar a.active, .mes-sidebar a:hover {
-        background: var(--mes-sidebar-link-hover);
-    }
-
-.mes-main {
-    background: transparent;
-}
-
-.dashboard-header h1 {
-    color: var(--mes-title);
-}
-
-.dashboard-header h2 {
-    color: var(--mes-title);
-}
-
-.dashboard-header h3 {
-    color: var(--mes-title);
-}
-
-.dashboard-card {
-    background: var(--mes-card-bg);
-    box-shadow: var(--mes-shadow);
-}
-
-    .dashboard-card .title {
-        color: #888;
-    }
-
-    .dashboard-card .value {
-        color: var(--mes-title);
-    }
-
-.text-danger {
-    color: var(--mes-danger);
-}
-
-.recent-lots {
-    background: var(--mes-card-bg);
-    box-shadow: var(--mes-shadow);
-}
-
-    .recent-lots th {
-        background: var(--mes-table-head);
-        color: var(--mes-table-head-text);
-    }
-
-    .recent-lots td {
-        color: var(--mes-title);
-    }
-
-/*.theme-toggle {
-    margin: 2rem 0 0 24px;
-    padding: 8px 20px;
-    background: transparent;
-    color: var(--mes-sidebar-link);
-    border: 1px solid var(--mes-sidebar-link-hover);
-    border-radius: 8px;
-    font-size: 1.05rem;
-    cursor: pointer;
-    transition: background 0.2s;
-}*/
-
-    .theme-toggle:hover {
-        background: var(--mes-sidebar-link-hover);
-    }
-
-
-/* Sidebar improvements */
-.mes-sidebar .nav-icon {
-    display: inline-block;
-    width: 32px;
-    text-align: center;
-    font-size: 1.3rem;
-    vertical-align: middle;
-    transition: width 0.2s;
-}
-
-.mes-sidebar.collapsed .nav-icon {
-    width: 40px;
-}
-
-.mes-sidebar a {
-    color: var(--mes-sidebar-link);
-    text-decoration: none;
-    padding: 0.75rem 2rem;
-    display: flex;
-    align-items: center;
-    font-size: 1.1rem;
-    border-radius: 0 20px 20px 0;
-    transition: background 0.2s, padding 0.2s;
-}
-
-.mes-sidebar.collapsed a {
-    padding: 0.75rem 0.7rem;
-    justify-content: center;
-}
-
-.theme-toggle {
-    margin: 2rem 0 0 8px;
-    padding: 8px 20px;
-    background: transparent;
-    color: var(--mes-sidebar-link);
-    border: 1px solid var(--mes-sidebar-link-hover);
-    border-radius: 8px;
-    font-size: 1.05rem;
-    cursor: pointer;
-    transition: background 0.2s, width 0.2s, margin 0.2s, padding 0.2s;
-    width: 90%;
-    display: block;
-    text-align: left;
-}
-
-/* Fix for collapsed sidebar */
-.mes-sidebar.collapsed .theme-toggle {
-    margin: 2rem 0 0 6px;
-    padding: 8px 0;
-    width: 44px;
-    min-width: 44px;
-    text-align: center;
+    margin-right: .5rem;
     font-size: 1.2rem;
 }
 
 
-.theme-toggle {
-    position: absolute;
-    left: 50%;
-    bottom: 32px;
-    transform: translateX(-50%);
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: var(--mes-sidebar-link-hover);
-    color: #fff;
-    border: none;
-    font-size: 1.5rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
-    cursor: pointer;
-    transition: background 0.2s, color 0.2s;
-    outline: none;
-    z-index: 10;
+body {
+    background: var(--tblr-body-bg);
+    color: var(--tblr-body-color);
 }
 
-    .theme-toggle:hover {
-        background: #fff;
-        color: var(--mes-sidebar-link-hover);
-        border: 1px solid var(--mes-sidebar-link-hover);
-    }
-
-.mes-sidebar {
-    position: relative; /* Needed so .theme-toggle's absolute position is relative to sidebar */
+/* Fix unreadable badge text colors inside MAUI WebView */
+.badge {
+    color: #ffffff !important;
+    font-weight: 600;
 }
 
-    /* Adjust for collapsed sidebar if you want (optional, keeps it centered) */
-    .mes-sidebar.collapsed .theme-toggle {
-        width: 44px;
-        height: 44px;
-        font-size: 1.3rem;
+    /* Optional: better colors for common MES statuses */
+    .badge.bg-blue {
+        background-color: #1c7ed6 !important;
+        color: #ffffff !important;
     }
+
+    .badge.bg-red {
+        background-color: #fa5252 !important;
+        color: #ffffff !important;
+    }
+
+    .badge.bg-green {
+        background-color: #40c057 !important;
+        color: #ffffff !important;
+    }
+
+    .badge.bg-yellow {
+        background-color: #fab005 !important;
+        color: #ffffff !important;
+    }
+
+.badge-wip {
+    background-color: #228be6 !important;
+    color: white !important;
+}
+
+.badge-hold {
+    background-color: #e03131 !important;
+    color: white !important;
+}
+
+.badge-complete {
+    background-color: #37b24d !important;
+    color: white !important;
+}
+
+.badge-wait {
+    background-color: #f59f00 !important;
+    color: white !important;
+}

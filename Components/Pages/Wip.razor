@@ -1,114 +1,153 @@
 ﻿@page "/wiptrack"
-<link href="css/Wip.css" rel="stylesheet" />
 @inject WipService WipService
 
-<h2 class="page-title">Work In Process</h2>
-
-<!-- Filters / Actions -->
-<div class="wip-toolbar">
-  <div class="filters">
-    <label>Type</label>
-    <select @bind="selectedType">
-      <option value="">All</option>
-      @foreach (var t in Types) { <option value="@t">@t</option> }
-    </select>
-
-    <label>Area</label>
-    <select @bind="selectedArea">
-      <option value="">All</option>
-      @foreach (var a in Areas) { <option value="@a">@a</option> }
-    </select>
-
-    <label>Status</label>
-    <select @bind="selectedStatus">
-      <option value="">All</option>
-      @foreach (var s in Statuses) { <option value="@s">@s</option> }
-    </select>
-
-    <input class="search" placeholder="Search lot / product / tool" @bind="search" />
-  </div>
-
-  <div class="actions">
-    <label class="auto">
-      <input type="checkbox" @bind="autoRefresh" />
-      Auto-refresh (20s)
-    </label>
-    <button class="btn" @onclick="RefreshAsync" disabled="@isLoading">
-      @(isLoading ? "Refreshing..." : "Refresh")
-    </button>
-  </div>
+<div class="page-header">
+    <h2 class="page-title">Work In Process</h2>
 </div>
 
-<!-- KPI cards -->
-<div class="kpi-row">
-  <div class="kpi-card">
-    <div class="kpi-label">Total WIP</div>
-    <div class="kpi-value">@Filtered.Count()</div>
-  </div>
-  <div class="kpi-card">
-    <div class="kpi-label">Running</div>
-    <div class="kpi-value">@Filtered.Count(x => x.Status == "RUN")</div>
-  </div>
-  <div class="kpi-card">
-    <div class="kpi-label">Waiting</div>
-    <div class="kpi-value">@Filtered.Count(x => x.Status == "WAIT")</div>
-  </div>
-  <div class="kpi-card">
-    <div class="kpi-label">Hold</div>
-    <div class="kpi-value text-danger">@Filtered.Count(x => x.Status == "HOLD")</div>
-  </div>
+<!-- Filters -->
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row g-3">
+
+            <div class="col-sm-3">
+                <label class="form-label">Type</label>
+                <select class="form-select" @bind="selectedType">
+                    <option value="">All</option>
+                    @foreach (var t in Types) { <option>@t</option> }
+                </select>
+            </div>
+
+            <div class="col-sm-3">
+                <label class="form-label">Area</label>
+                <select class="form-select" @bind="selectedArea">
+                    <option value="">All</option>
+                    @foreach (var a in Areas) { <option>@a</option> }
+                </select>
+            </div>
+
+            <div class="col-sm-3">
+                <label class="form-label">Status</label>
+                <select class="form-select" @bind="selectedStatus">
+                    <option value="">All</option>
+                    @foreach (var s in Statuses) { <option>@s</option> }
+                </select>
+            </div>
+
+            <div class="col-sm-3">
+                <label class="form-label">Search</label>
+                <input class="form-control" placeholder="Lot / Product / Tool"
+                       @bind="search" />
+            </div>
+
+            <div class="col-sm-3 d-flex align-items-end">
+                <label class="form-check">
+                    <input class="form-check-input" type="checkbox" @bind="autoRefresh" />
+                    <span class="form-check-label">Auto-refresh (20s)</span>
+                </label>
+            </div>
+
+            <div class="col-sm-3 d-flex align-items-end">
+                <button class="btn btn-primary w-100" @onclick="RefreshAsync" disabled="@isLoading">
+                    @(isLoading ? "Refreshing..." : "Refresh")
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row row-cards mb-3">
+    <div class="col-sm-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="text-secondary">Total WIP</div>
+                <div class="h2">@Filtered.Count()</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="text-secondary">Running</div>
+                <div class="h2">@Filtered.Count(x => x.Status == "RUN")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="text-secondary">Waiting</div>
+                <div class="h2">@Filtered.Count(x => x.Status == "WAIT")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-3">
+        <div class="card card-sm">
+            <div class="card-body">
+                <div class="text-secondary">Hold</div>
+                <div class="h2 text-danger">@Filtered.Count(x => x.Status == "HOLD")</div>
+            </div>
+        </div>
+    </div>
 </div>
 
 @if (!string.IsNullOrEmpty(error))
 {
-  <div class="error">@error</div>
+    <div class="alert alert-danger">@error</div>
 }
 
-<!-- WIP table -->
-<table class="wip-table">
-  <thead>
-    <tr>
-      <th>Lot ID</th>
-      <th>Product</th>
-      <th>Type</th>
-      <th>Area</th>
-      <th>Operation</th>
-      <th>Step</th>
-      <th>Tool</th>
-      <th>Qty</th>
-      <th>Start</th>
-      <th>Aging</th>
-      <th>Status</th>
-    </tr>
-  </thead>
-  <tbody>
-    @foreach (var r in Paged)
-    {
-      <tr>
-        <td class="mono">@r.LotId</td>
-        <td>@r.Product</td>
-        <td>@r.Type</td>
-        <td>@r.Area</td>
-        <td>@r.Operation</td>
-        <td>@r.Step</td>
-        <td>@r.ToolId</td>
-        <td class="mono">@r.Qty</td>
-        <td>@r.StartTime.ToString("yyyy-MM-dd HH:mm")</td>
-        <td>@FormatAging(r.StartTime)</td>
-        <td><span class="chip @ChipClass(r.Status)">@r.Status</span></td>
-      </tr>
-    }
-  </tbody>
-</table>
+<!-- Table -->
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-vcenter table-hover card-table">
+            <thead>
+                <tr>
+                    <th>Lot ID</th>
+                    <th>Product</th>
+                    <th>Type</th>
+                    <th>Area</th>
+                    <th>Operation</th>
+                    <th>Step</th>
+                    <th>Tool</th>
+                    <th>Qty</th>
+                    <th>Start</th>
+                    <th>Aging</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Paged)
+                {
+                    <tr>
+                        <td>@r.LotId</td>
+                        <td>@r.Product</td>
+                        <td>@r.Type</td>
+                        <td>@r.Area</td>
+                        <td>@r.Operation</td>
+                        <td>@r.Step</td>
+                        <td>@r.ToolId</td>
+                        <td>@r.Qty</td>
+                        <td>@r.StartTime.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@FormatAging(r.StartTime)</td>
+                        <td>
+                            <span class="badge @(ChipClass(r.Status))">@r.Status</span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
 
 <!-- Pagination -->
 @if (TotalPages > 1)
 {
-  <div class="pager">
-    <button class="btn" @onclick="Prev" disabled="@(_page==1)">‹ Prev</button>
-    <span>Page @_page / @TotalPages</span>
-    <button class="btn" @onclick="Next" disabled="@(_page==TotalPages)">Next ›</button>
-  </div>
+    <div class="mt-3 d-flex justify-content-between">
+        <button class="btn btn-secondary" @onclick="Prev" disabled="@(_page==1)">‹ Prev</button>
+        <span>Page @_page / @TotalPages</span>
+        <button class="btn btn-secondary" @onclick="Next" disabled="@(_page==TotalPages)">Next ›</button>
+    </div>
 }
 
 @code {
@@ -202,14 +241,14 @@
   private IEnumerable<WipRow> Paged => Filtered.Skip(( _page - 1) * pageSize).Take(pageSize);
   private int TotalPages => Math.Max(1, (int)Math.Ceiling(Filtered.Count() / (double)pageSize));
 
-  private string ChipClass(string? st) => (st ?? "").ToUpper() switch
-  {
-    "RUN"  => "chip-run",
-    "WAIT" => "chip-wait",
-    "HOLD" => "chip-hold",
-    "DONE" => "chip-done",
-    _      => "chip-unknown"
-  };
+   private string ChipClass(string? st) => (st ?? "").ToUpper() switch
+    {
+        "RUN"  => "bg-green",
+        "WAIT" => "bg-yellow",
+        "HOLD" => "bg-red",
+        "DONE" => "bg-blue",
+        _      => "bg-secondary"
+    };
 
   private string FormatAging(DateTime start)
   {
@@ -227,5 +266,3 @@
   private void Prev() { if (_page > 1) _page--; }
   private void Next() { if (_page < TotalPages) _page++; }
 }
-
-

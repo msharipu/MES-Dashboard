@@ -1,65 +1,112 @@
 ﻿@page "/ceis-msglogs"
-@using MauiApp1.Components
 @inject CeisMsgLogService MsgLogService
 
-<PageTitle>CEIS Message Logs</PageTitle>
-
-<div class="filter-bar">
-    <input class="filter-input" placeholder="Tool ID" @bind="searchTool" />
-    <input class="filter-input" placeholder="Service Name" @bind="searchService" />
-    <input type="datetime-local" @bind="fromDate" />
-    <input type="datetime-local" @bind="toDate" />
-    <button class="btn-refresh" @onclick="RefreshAsync">🔄 Refresh</button>
+<div class="page-header">
+    <h2 class="page-title">CEIS Message Logs</h2>
 </div>
 
+<!-- Filters -->
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-sm-3">
+                <label class="form-label">Tool ID</label>
+                <input class="form-control" @bind="searchTool" />
+            </div>
+
+            <div class="col-sm-3">
+                <label class="form-label">Service Name</label>
+                <input class="form-control" @bind="searchService" />
+            </div>
+
+            <div class="col-sm-3">
+                <label class="form-label">From</label>
+                <input class="form-control" type="datetime-local" @bind="fromDate" />
+            </div>
+
+            <div class="col-sm-3">
+                <label class="form-label">To</label>
+                <input class="form-control" type="datetime-local" @bind="toDate" />
+            </div>
+
+            <div class="col-sm-3 d-flex align-items-end">
+                <button class="btn btn-primary w-100" @onclick="RefreshAsync">Refresh</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Table -->
 @if (Logs.Count == 0)
 {
-    <p class="empty-state">No CEIS message logs found.</p>
+    <div class="alert alert-warning">No CEIS message logs found.</div>
 }
 else
 {
-    <table class="log-table">
-        <thead>
-            <tr>
-                <th>Time</th>
-                <th>Tool</th>
-                <th>Service</th>
-                <th>System</th>
-                <th>Server</th>
-                <th>Message</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var log in Logs)
-            {
-                <tr @onclick="() => Selected = log">
-                    <td>@log.TranTime.ToString("yyyy-MM-dd HH:mm:ss")</td>
-                    <td>@log.ResId</td>
-                    <td>@log.ServiceName</td>
-                    <td>@log.SystemNode</td>
-                    <td>@log.ServerName</td>
-                    <td>@log.MsgText</td>
-                </tr>
-            }
-        </tbody>
-    </table>
-}
-
-@if (Selected != null)
-{
-    <div class="detail-overlay" @onclick="() => Selected = null">
-        <div class="detail-sheet" @onclick:stopPropagation>
-            <h3>@Selected.ServiceName</h3>
-            <p><b>Tool:</b> @Selected.ResId</p>
-            <p><b>Message:</b> @Selected.MsgText</p>
-            <p><b>Factory:</b> @Selected.Factory</p>
-            <p><b>System:</b> @Selected.SystemNode</p>
-            <p><b>Server:</b> @Selected.ServerName</p>
-            <p><b>Lot:</b> @Selected.LotId</p>
-            <p><b>Create:</b> @Selected.CreateUserId</p>
-            <p><b>Time:</b> @Selected.TranTime</p>
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-vcenter table-hover card-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Tool</th>
+                        <th>Service</th>
+                        <th>System</th>
+                        <th>Server</th>
+                        <th>Message</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var log in Logs)
+                    {
+                        <tr @onclick="() => Selected = log">
+                            <td>@log.TranTime.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td>@log.ResId</td>
+                            <td>@log.ServiceName</td>
+                            <td>@log.SystemNode</td>
+                            <td>@log.ServerName</td>
+                            <td>@log.MsgText</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
         </div>
     </div>
+}
+
+<!-- Modal -->
+@if (Selected != null)
+{
+    <div class="modal modal-blur fade show d-block">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h3 class="modal-title">@Selected.ServiceName</h3>
+                    <button class="btn-close" @onclick="() => Selected = null"></button>
+                </div>
+
+                <div class="modal-body">
+                    <p><b>Tool:</b> @Selected.ResId</p>
+                    <p><b>Message:</b> @Selected.MsgText</p>
+                    <p><b>Factory:</b> @Selected.Factory</p>
+                    <p><b>System:</b> @Selected.SystemNode</p>
+                    <p><b>Server:</b> @Selected.ServerName</p>
+                    <p><b>Lot ID:</b> @Selected.LotId</p>
+                    <p><b>Created By:</b> @Selected.CreateUserId</p>
+                    <p><b>Time:</b> @Selected.TranTime</p>
+                </div>
+
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="() => Selected = null">
+                        Close
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop fade show"></div>
 }
 
 @code {

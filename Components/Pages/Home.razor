@@ -1,53 +1,73 @@
 ﻿@page "/"
-@* @inject MesOracleService MesService *@
-@* @inject OracleMesRepository MesService *@
-
 <PageTitle>MES Dashboard</PageTitle>
 
-<div class="dashboard-header">
-    <h1>MES Dashboard</h1>
+<div class="page-header mb-3">
+    <h2 class="page-title">MES Dashboard</h2>
 </div>
 
-<div class="dashboard-cards">
-    <div class="dashboard-card">
-        <span class="title">WIP Count</span>
-        <span class="value">@WipCount</span>
+<!-- KPI Cards -->
+<div class="row row-cards">
+    <div class="col-sm-4">
+        <div class="card card-stacked">
+            <div class="card-body">
+                <div class="text-secondary">WIP Count</div>
+                <div class="h1">@WipCount</div>
+            </div>
+        </div>
     </div>
-    <div class="dashboard-card">
-        <span class="title">Lots on Hold</span>
-        <span class="value text-danger">@LotsOnHold</span>
+
+    <div class="col-sm-4">
+        <div class="card card-stacked">
+            <div class="card-body">
+                <div class="text-secondary">Lots on Hold</div>
+                <div class="h1 text-danger">@LotsOnHold</div>
+            </div>
+        </div>
     </div>
-    <div class="dashboard-card">
-        <span class="title">Throughput</span>
-        <span class="value">@Throughput</span>
+
+    <div class="col-sm-4">
+        <div class="card card-stacked">
+            <div class="card-body">
+                <div class="text-secondary">Throughput</div>
+                <div class="h1">@Throughput</div>
+            </div>
+        </div>
     </div>
 </div>
 
-<div class="dashboard-header">
-    <h3 style="margin-top:2rem;">Recent Lots</h3>
+<!-- Recent Lots -->
+<div class="mt-4 mb-2">
+    <h3 class="page-title">Recent Lots</h3>
 </div>
 
-<table class="recent-lots">
-    <thead>
-        <tr>
-            <th>Lot ID</th>
-            <th>Status</th>
-            <th>Step</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var lot in RecentLots)
-        {
-            <tr>
-                <td>@lot.LotId</td>
-                <td>@lot.Status</td>
-                <td>@lot.Step</td>
-            </tr>
-        }
-    </tbody>
-</table>
-
-
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-vcenter table-hover card-table">
+            <thead>
+                <tr>
+                    <th>Lot ID</th>
+                    <th>Status</th>
+                    <th>Step</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var lot in RecentLots)
+                {
+                    <tr>
+                        <td>@lot.LotId</td>
+                        <td>
+                            @* <span class="badge @(lot.Status == "Hold" ? "bg-red" : lot.Status == "WIP" ? "bg-blue" : "bg-green")"> *@
+                            <span class="badge @(lot.Status == "Hold" ? "badge-hold" : lot.Status == "WIP" ? "badge-wip" : "badge-complete")">
+                                @lot.Status
+                            </span>
+                        </td>
+                        <td>@lot.Step</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
 
 @code {
     int WipCount = 128;
@@ -62,10 +82,5 @@
         new LotInfo { LotId="LOT-1121", Status="WIP", Step="Coat" }
     };
 
-    class LotInfo
-    {
-        public string LotId { get; set; }
-        public string Status { get; set; }
-        public string Step { get; set; }
-    }
+    class LotInfo { public string LotId { get; set; } public string Status { get; set; } public string Step { get; set; } }
 }

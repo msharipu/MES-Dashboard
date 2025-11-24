@@ -1,83 +1,63 @@
 ﻿@inherits LayoutComponentBase
 
-<div class="mes-layout">
-    <nav class="@($"mes-sidebar{(isCollapsed ? " collapsed" : "")}")">
-        <button class="sidebar-toggle" @onclick="ToggleSidebar">
-            @(isCollapsed ? "»" : "«")
-        </button>
-        <div class="mes-title">@(!isCollapsed ? "MES System" : "MES")</div>
-        <ul>
-            <li>
-                <NavLink href="">
-                    <span class="nav-icon">🏠</span>
-                    <span class="nav-text" style="display:@(isCollapsed ? "none" : "inline")">Dashboard</span>
-                </NavLink>
-            </li>
-            <li>
-                <NavLink href="wiptrack">
-                    <span class="nav-icon">📦</span>
-                    <span class="nav-text" style="display:@(isCollapsed ? "none" : "inline")">WIP Tracking</span>
-                </NavLink>
-            </li>
-            <li>
-                <NavLink href="history">
-                    <span class="nav-icon">🕓</span>
-                    <span class="nav-text" style="display:@(isCollapsed ? "none" : "inline")">Lot History</span>
-                </NavLink>
-            </li>
-            @* Hide the 4th li if showToolUtil is false *@
-            @if (showToolUtil)
-            {
-               @*  <li>
-                    <NavLink href="toolutil">
-                        <span class="nav-icon">🕓</span>
-                        <span class="nav-text" style="display:@(isCollapsed ? "none" : "inline")">Live Tool Utilization</span>
+<div class="page">
+    <!-- Sidebar -->
+    <aside class="navbar navbar-vertical navbar-expand-lg navbar-dark bg-dark"
+           data-bs-theme="dark"
+           style="min-height: 100vh;">
+
+        <div class="container-fluid">
+
+            <!-- Logo -->
+            <h1 class="navbar-brand text-white mb-4">
+                MES Dashboard
+            </h1>
+
+            <!-- Navigation Links -->
+            <ul class="navbar-nav">
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="/" Match="NavLinkMatch.All">
+                        <span class="nav-link-icon"><i class="ti ti-home"></i></span>
+                        <span class="nav-link-title">Home</span>
+                    </NavLink>
+                </li>
+
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="/tool-utilization">
+                        <span class="nav-link-icon"><i class="ti ti-tools"></i></span>
+                        <span class="nav-link-title">Tool Utilization</span>
+                    </NavLink>
+                </li>
+
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="/wiptrack">
+                        <span class="nav-link-icon"><i class="ti ti-activity"></i></span>
+                        <span class="nav-link-title">WIP Tracking</span>
+                    </NavLink>
+                </li>
+@* 
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="/ceis-logs">
+                        <span class="nav-link-icon"><i class="ti ti-message"></i></span>
+                        <span class="nav-link-title">CEIS Logs</span>
                     </NavLink>
                 </li> *@
-            }
-            <li>
-                <NavLink href="tools">
-                    <span class="nav-icon">🕓</span>
-                    <span class="nav-text" style="display:@(isCollapsed ? "none" : "inline")">Live Tool Utilization</span>
-                </NavLink>
-            </li>
-            <li>
-                <NavLink href="/ceis-logs" class="nav-link" Match="NavLinkMatch.All">
-                    <span class="nav-icon">📑</span>
-                    <span class="nav-text" style="display:@(isCollapsed ? "none" : "inline")">CEIS Logs</span>
-                </NavLink>
-            </li>
-            <li>
-                <NavLink href="/ceis-msglogs" class="nav-link" Match="NavLinkMatch.All">
-                    <span class="nav-icon">📑</span>
-                    <span class="nav-text" style="display:@(isCollapsed ? "none" : "inline")">CEIS Message Logs</span>
-                </NavLink>
-            </li>
 
-        </ul>
-        <button class="theme-toggle" @onclick="ToggleTheme" title="Toggle dark mode">
-            @(isDark ? "🌙" : "☀️")
-        </button>
-    </nav>
-    <main class="mes-main">
-        @Body
-    </main>
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="/ceis-msglogs">
+                        <span class="nav-link-icon"><i class="ti ti-report"></i></span>
+                        <span class="nav-link-title">CEIS Message Logs</span>
+                    </NavLink>
+                </li>
+            </ul>
+
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="page-wrapper" style="margin-left: 260px;">
+        <div class="container-xl py-4">
+            @Body
+        </div>
+    </div>
 </div>
-
-@code {
-    bool isCollapsed = false;
-    bool isDark;
-    bool showToolUtil = false; // Change to true if you want to display
-
-    void ToggleSidebar() => isCollapsed = !isCollapsed;
-
-    void ToggleTheme()
-    {
-        isDark = !isDark;
-        var theme = isDark ? "dark" : "";
-        JS.InvokeVoidAsync("setBodyClass", theme);
-    }
-
-    [Inject]
-    IJSRuntime JS { get; set; }
-}

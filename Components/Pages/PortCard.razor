@@ -1,55 +1,68 @@
-﻿<link href="css/PortCard.css" rel="stylesheet" />
+﻿
 
-@* PortCard.razor *@
-<div class="port-card" data-state="@Port.TrsState">
-    <div class="port-card-head">
-        <div class="port-title">@Port.PortId</div>
-        <div class="port-seq">Seq: @Port.PortSeq</div>
+<div class="card card-sm">
+    <div class="card-body">
+
+        <div class="d-flex justify-content-between">
+            <div class="h3 m-0">@Port.PortId</div>
+            <span class="badge bg-blue-lt">Seq: @Port.PortSeq</span>
+        </div>
+
+        <div class="mt-2 mb-2 text-secondary">
+            @Port.PortDesc
+        </div>
+
+        <div class="row g-2">
+            <div class="col-6">
+                <small class="text-secondary">Port Type</small>
+                <div>@Port.PortType</div>
+            </div>
+            <div class="col-6">
+                <small class="text-secondary">State</small>
+                <div>@Port.TrsState</div>
+            </div>
+
+            <div class="col-6">
+                <small class="text-secondary">Lot ID</small>
+                <div>@Port.LotId</div>
+            </div>
+            <div class="col-6">
+                <small class="text-secondary">Carrier ID</small>
+                <div>@Port.CrrId</div>
+            </div>
+
+            <div class="col-6">
+                <small class="text-secondary">Access Mode</small>
+                <div>@Port.AccState</div>
+            </div>
+            <div class="col-6">
+                <small class="text-secondary">BCR Status</small>
+                <div>@Port.BcrStatusFlag</div>
+            </div>
+
+            <div class="col-6">
+                <small class="text-secondary">Assoc State</small>
+                <div>@Port.AscState</div>
+            </div>
+            <div class="col-6">
+                <small class="text-secondary">Assoc Obj ID</small>
+                <div>@Port.AscObjId</div>
+            </div>
+
+            <div class="col-6">
+                <small class="text-secondary">Rsv State</small>
+                <div>@Port.RsvState</div>
+            </div>
+            <div class="col-6">
+                <small class="text-secondary">Rsv Obj ID</small>
+                <div>@Port.RsvObjId</div>
+            </div>
+        </div>
+
+        <div class="mt-2 text-secondary small">
+            Updated @FormatDate(Port.UpdateTime)
+        </div>
     </div>
-
-    <div class="port-row">
-        <span class="label">Description</span><span>@Port.PortDesc</span>
-    </div>
-
-    <div class="port-row two">
-        <div><span class="label">Port Type</span><span>@Port.PortType</span></div>
-        <div><span class="label">State</span><span>@Port.TrsState</span></div>
-        @* <div><span class="label">Add Type</span><span>@Port.AddPortType</span></div> *@
-    </div>
-
-    <div class="port-row two">
-        <div><span class="label">Lot ID</span><span>@Port.LotId</span></div>
-        <div><span class="label">Carrier ID</span><span>@Port.CrrId</span></div>
-    </div>
-
-    <div class="port-row two">
-        <div><span class="label">Access Mode</span><span>@Port.AccState</span></div>
-        <div><span class="label">BCR Status</span><span>@Port.BcrStatusFlag</span></div>
-    </div>
-
-    <div class="port-row two">
-        <div><span class="label">Assoc. State</span><span>@Port.AscState</span></div>
-        <div><span class="label">Assoc. Obj ID</span><span>@Port.AscObjId</span></div>
-    </div>
-
-    <div class="port-row two">
-        <div><span class="label">Reserv. State</span><span>@Port.RsvState</span></div>
-        <div><span class="label">Reserv. Obj ID</span><span>@Port.RsvObjId</span></div>
-    </div>
-
-    <div class="port-row two">
-        <div><span class="label">Update User</span><span>@FormatDate(Port.UpdateUserId)</span></div>
-        <div><span class="label">Update Time</span><span>@FormatDate(Port.UpdateTime)</span></div>
-    </div>
-    @* <div class="port-row two">
-        
-        
-    </div> *@
-
-    @* <div class="port-row two">
-        <div><span class="label">Port Batch</span><span>@Port.PortBatch</span></div>
-        <div></div>
-    </div> *@
 </div>
 
 @code {
