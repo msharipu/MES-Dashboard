@@ -1,6 +1,6 @@
-﻿:root {
-    --tblr-body-bg: #f5f7fb;
-    --tblr-body-color: #1f1f1f;
+﻿:root[data-bs-theme="light"] {
+    --tblr-body-bg: #f5f7fb !important;
+    --tblr-body-color: #1f1f1f !important;
 }
 
 /* Ensure Tabler color variables apply correctly inside MAUI WebView */
@@ -118,8 +118,26 @@ table, .table, .card-table {
     background-color: rgba(255,255,255,0.05) !important;
 }
 
-/* TABLE HEADER FIX */
-.table thead th {
-    color: #cbd5e1 !important;
-    background: rgba(255,255,255,0.03) !important;
+/* TABLE HEADER FIX FOR LIGHT MODE */
+:root[data-bs-theme="light"] .table thead th {
+    color: #1f2937 !important; /* dark gray / almost black */
+    font-weight: 600 !important;
+    background: #f1f5f9 !important; /* subtle light header */
+    border-bottom: 2px solid #e2e8f0 !important;
+}
+
+/* TABLE HEADER FIX FOR DARK MODE */
+:root[data-bs-theme="dark"] .table thead th {
+    color: #e2e8f0 !important; /* bright readable text */
+    font-weight: 600 !important;
+    background: rgba(255,255,255,0.05) !important;
+    border-bottom: 1px solid rgba(255,255,255,0.08) !important;
+}
+
+:root[data-bs-theme="light"] .table tbody tr:nth-child(even) {
+    background-color: #f9fafb !important;
+}
+
+:root[data-bs-theme="dark"] .table tbody tr:nth-child(even) {
+    background-color: rgba(255,255,255,0.03) !important;
 }
