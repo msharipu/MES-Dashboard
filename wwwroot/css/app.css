@@ -3,12 +3,52 @@
     --tblr-body-color: #1f1f1f;
 }
 
+/* Ensure Tabler color variables apply correctly inside MAUI WebView */
+:root[data-bs-theme="dark"] {
+    --tblr-body-bg: #1c1f26 !important;
+    --tblr-card-bg: #23262e !important;
+    --tblr-table-bg: transparent;
+    --tblr-body-color: #e2e8f0 !important; /* Light text */
+    --tblr-secondary-color: #94a3b8 !important; /* Muted text */
+}
+
+/* Navigation bar*/
+.nav-link {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .6rem .8rem;
+    border-radius: 6px;
+    color: #b0c4d9;
+}
+
+    .nav-link:hover {
+        background: rgba(255,255,255,0.08);
+    }
+
+    .nav-link.active {
+        background: rgba(255,255,255,0.12);
+        color: #fff !important;
+    }
+
 .nav-link-icon {
-    width: 1.75rem;
-    display: inline-block;
+    font-size: 1.3rem;
+    width: 1.8rem;
     text-align: center;
-    margin-right: .5rem;
-    font-size: 1.2rem;
+}
+
+/* Force sidebar nav items to align left */
+.navbar-vertical .navbar-nav {
+    padding-left: 0.75rem !important;
+}
+
+.navbar-vertical .nav-link {
+    text-align: left !important;
+    justify-content: flex-start !important;
+}
+
+.nav-link span {
+    text-align: left !important;
 }
 
 
@@ -62,4 +102,24 @@ body {
 .badge-wait {
     background-color: #f59f00 !important;
     color: white !important;
+}
+
+/* TABLE TEXT FIX */
+table, .table, .card-table {
+    color: var(--tblr-body-color) !important;
+}
+
+    /* TABLE ROW BACKGROUND FIX */
+    .table tbody tr {
+        background-color: transparent !important;
+    }
+
+.table-hover tbody tr:hover {
+    background-color: rgba(255,255,255,0.05) !important;
+}
+
+/* TABLE HEADER FIX */
+.table thead th {
+    color: #cbd5e1 !important;
+    background: rgba(255,255,255,0.03) !important;
 }
