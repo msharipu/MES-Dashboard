@@ -1,0 +1,105 @@
+﻿@page "/ceis-logs"
+@inject CeisLogService CeisService
+
+<PageTitle>CEIS Logs</PageTitle>
+
+<div class="filter-bar">
+    <input class="filter-input" type="text" @bind="searchTool" placeholder="🔍 Tool ID" />
+    <input class="filter-input" type="text" @bind="searchLot" placeholder="Lot ID" />
+    <input type="datetime-local" @bind="fromDate" />
+    <input type="datetime-local" @bind="toDate" />
+    <button class="btn-refresh" @onclick="RefreshAsync">🔄 Refresh</button>
+</div>
+
+<div class="kpi-bar">
+    <div class="kpi-card">Total Logs: <b>@Logs.Count</b></div>
+    <div class="kpi-card error">Errors: <b>@Logs.Count(l => l.Status == "Error")</b></div>
+    <div class="kpi-card info">Last Error: <b>@LastErrorTool</b></div>
+</div>
+
+@if (Logs.Count == 0)
+{
+    <p class="empty-state">No logs found for selected range.</p>
+}
+else
+{
+    <table class="log-table">
+        <thead>
+            <tr>
+                <th>Timestamp</th>
+                <th>Tool</th>
+                <th>Event</th>
+                <th>Lot</th>
+                <th>Status</th>
+                <th>Message</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var log in Logs)
+            {
+                <tr class="@GetRowClass(log.Status)" @onclick="() => SelectLog(log)">
+                    <td>@log.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                    <td>@log.ToolId</td>
+                    <td>@log.EventType</td>
+                    <td>@log.LotId</td>
+                    <td><span class="chip @log.Status?.ToLower()">@log.Status</span></td>
+                    <td>@log.Message</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (Selected != null)
+{
+    <div class="detail-overlay" @onclick="() => Selected = null">
+        <div class="detail-sheet" @onclick:stopPropagation>
+            <h3>Event Details</h3>
+            <p><b>Tool:</b> @Selected.ToolId</p>
+            <p><b>Event:</b> @Selected.EventType</p>
+            <p><b>Lot:</b> @Selected.LotId</p>
+            <p><b>Message:</b> @Selected.Message</p>
+            <p><b>Status:</b> @Selected.Status</p>
+            <p><b>Command:</b> @Selected.HostCommand</p>
+            <p><b>Operator:</b> @Selected.OperatorId</p>
+            <p><b>Duration:</b> @(Selected.DurationSec?.ToString("F2") ?? "-") s</p>
+        </div>
+    </div>
+}
+
+@code {
+    private List<CeisLogRow> Logs = new();
+    private CeisLogRow? Selected;
+    private string? searchTool, searchLot;
+    private DateTime fromDate = DateTime.Now.AddHours(-8);
+    private DateTime toDate = DateTime.Now;
+    private string? LastErrorTool => Logs.FirstOrDefault(l => l.Status == "Error")?.ToolId ?? "-";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshAsync();
+        _ = StartAutoRefresh();
+    }
+
+    private async Task StartAutoRefresh()
+    {
+        while (true)
+        {
+            await Task.Delay(30000);
+            await RefreshAsync();
+            StateHasChanged();
+        }
+    }
+
+    // protected override async Task OnInitializedAsync() => await RefreshAsync();
+
+    private async Task RefreshAsync()
+    {
+        Logs = await CeisService.GetLogsAsync(fromDate, toDate, searchTool, searchLot);
+    }
+
+    private void SelectLog(CeisLogRow log) => Selected = log;
+
+    private static string GetRowClass(string? status) =>
+        status?.ToLower() switch { "error" => "error-row", "warn" => "warn-row", _ => "info-row" };
+}

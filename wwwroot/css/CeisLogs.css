@@ -1,0 +1,118 @@
+﻿.filter-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+}
+
+.filter-input {
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background-color: var(--input-bg);
+    color: var(--text-color);
+}
+
+.btn-refresh {
+    background-color: var(--accent-color);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 6px 12px;
+    cursor: pointer;
+}
+
+.kpi-bar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.kpi-card {
+    background: var(--card-bg);
+    border-radius: 10px;
+    padding: 10px 16px;
+    box-shadow: var(--shadow);
+}
+
+    .kpi-card.error {
+        border-left: 4px solid #e33;
+    }
+
+    .kpi-card.info {
+        border-left: 4px solid #36c;
+    }
+
+.log-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+    .log-table th {
+        position: sticky;
+        top: 0;
+        background-color: var(--header-bg);
+        color: var(--text-color);
+    }
+
+    .log-table td, .log-table th {
+        border-bottom: 1px solid var(--border-color);
+        padding: 6px 8px;
+    }
+
+.error-row {
+    background-color: #ffebeb;
+}
+
+.warn-row {
+    background-color: #fff5da;
+}
+
+.info-row {
+    background-color: #eef7ff;
+}
+
+.chip {
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+}
+
+    .chip.error {
+        background: #fdd;
+        color: #b00;
+    }
+
+    .chip.info {
+        background: #def;
+        color: #036;
+    }
+
+.detail-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0,0,0,0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.detail-sheet {
+    background: var(--card-bg);
+    padding: 20px;
+    border-radius: 12px;
+    width: 400px;
+    max-height: 80%;
+    overflow-y: auto;
+    box-shadow: var(--shadow);
+}
+
+.empty-state {
+    text-align: center;
+    color: var(--text-muted);
+    margin-top: 20px;
+}

@@ -1,0 +1,79 @@
+﻿@page "/ceis-msglogs"
+@using MauiApp1.Components
+@inject CeisMsgLogService MsgLogService
+
+<PageTitle>CEIS Message Logs</PageTitle>
+
+<div class="filter-bar">
+    <input class="filter-input" placeholder="Tool ID" @bind="searchTool" />
+    <input class="filter-input" placeholder="Service Name" @bind="searchService" />
+    <input type="datetime-local" @bind="fromDate" />
+    <input type="datetime-local" @bind="toDate" />
+    <button class="btn-refresh" @onclick="RefreshAsync">🔄 Refresh</button>
+</div>
+
+@if (Logs.Count == 0)
+{
+    <p class="empty-state">No CEIS message logs found.</p>
+}
+else
+{
+    <table class="log-table">
+        <thead>
+            <tr>
+                <th>Time</th>
+                <th>Tool</th>
+                <th>Service</th>
+                <th>System</th>
+                <th>Server</th>
+                <th>Message</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var log in Logs)
+            {
+                <tr @onclick="() => Selected = log">
+                    <td>@log.TranTime.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                    <td>@log.ResId</td>
+                    <td>@log.ServiceName</td>
+                    <td>@log.SystemNode</td>
+                    <td>@log.ServerName</td>
+                    <td>@log.MsgText</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (Selected != null)
+{
+    <div class="detail-overlay" @onclick="() => Selected = null">
+        <div class="detail-sheet" @onclick:stopPropagation>
+            <h3>@Selected.ServiceName</h3>
+            <p><b>Tool:</b> @Selected.ResId</p>
+            <p><b>Message:</b> @Selected.MsgText</p>
+            <p><b>Factory:</b> @Selected.Factory</p>
+            <p><b>System:</b> @Selected.SystemNode</p>
+            <p><b>Server:</b> @Selected.ServerName</p>
+            <p><b>Lot:</b> @Selected.LotId</p>
+            <p><b>Create:</b> @Selected.CreateUserId</p>
+            <p><b>Time:</b> @Selected.TranTime</p>
+        </div>
+    </div>
+}
+
+@code {
+    private List<MauiApp1.CeisMsgLog> Logs = new();
+    private MauiApp1.CeisMsgLog? Selected;
+    private string? searchTool;
+    private string? searchService;
+    private DateTime fromDate = DateTime.Now.AddHours(-8);
+    private DateTime toDate = DateTime.Now;
+
+    protected override async Task OnInitializedAsync() => await RefreshAsync();
+
+    private async Task RefreshAsync()
+    {
+        Logs = await MsgLogService.GetLogsAsync(fromDate, toDate, searchTool, searchService);
+    }
+}

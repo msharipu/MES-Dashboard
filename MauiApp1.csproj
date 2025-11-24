@@ -93,6 +93,16 @@
     </ItemGroup>
 
     <ItemGroup>
+      <Compile Remove="Class\MESOracleService.cs" />
+      <Compile Remove="Class\MesToolService.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Content Remove="Components\Pages\ToolUtilization.razor" />
+      <Content Remove="wwwroot\css\ToolUtilization.css" />
+    </ItemGroup>
+
+    <ItemGroup>
       <None Remove="Components\Pages\ToolUtilization_2 .bak" />
     </ItemGroup>
 

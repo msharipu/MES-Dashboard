@@ -122,4 +122,60 @@
         font-weight: 600;
     }
 
+/* toolbar */
+.res-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 12px 0 16px;
+    background: var(--mes-card-bg);
+    box-shadow: var(--mes-shadow);
+    border-radius: 10px;
+    padding: 10px 14px;
+}
+
+    .res-toolbar .filters {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .res-toolbar label {
+        font-size: .92rem;
+        color: #666;
+    }
+
+    .res-toolbar select, .res-toolbar .search {
+        background: var(--mes-bg);
+        color: var(--mes-title);
+        border: 1px solid rgba(0,0,0,.1);
+        border-radius: 8px;
+        padding: 6px 8px;
+    }
+
+    .res-toolbar .search {
+        min-width: 240px;
+    }
+
+    .res-toolbar .actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .res-toolbar .btn {
+        padding: 6px 12px;
+        border-radius: 8px;
+        border: 1px solid rgba(0,0,0,.15);
+        background: #f4f7fb;
+        cursor: pointer;
+    }
+
+    .res-toolbar .auto {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
 /* reuse your existing port pills etc. */

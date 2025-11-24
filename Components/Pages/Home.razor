@@ -1,5 +1,6 @@
 ﻿@page "/"
-@inject MesOracleService MesService
+@* @inject MesOracleService MesService *@
+@* @inject OracleMesRepository MesService *@
 
 <PageTitle>MES Dashboard</PageTitle>
 
@@ -25,19 +26,6 @@
 <div class="dashboard-header">
     <h3 style="margin-top:2rem;">Recent Lots</h3>
 </div>
-
-<button @onclick="TestConnection">Test DB Connection</button>
-<p>@result</p>
-
-@code {
-    string result = "";
-
-    async Task TestConnection()
-    {
-        bool success = await MesService.TestConnectionAsync();
-        result = success ? "Connection successful!" : "Failed to connect.";
-    }
-}
 
 <table class="recent-lots">
     <thead>

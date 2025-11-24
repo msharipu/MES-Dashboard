@@ -28,12 +28,12 @@
             @* Hide the 4th li if showToolUtil is false *@
             @if (showToolUtil)
             {
-                <li>
+               @*  <li>
                     <NavLink href="toolutil">
                         <span class="nav-icon">🕓</span>
                         <span class="nav-text" style="display:@(isCollapsed ? "none" : "inline")">Live Tool Utilization</span>
                     </NavLink>
-                </li>
+                </li> *@
             }
             <li>
                 <NavLink href="tools">
@@ -41,6 +41,19 @@
                     <span class="nav-text" style="display:@(isCollapsed ? "none" : "inline")">Live Tool Utilization</span>
                 </NavLink>
             </li>
+            <li>
+                <NavLink href="/ceis-logs" class="nav-link" Match="NavLinkMatch.All">
+                    <span class="nav-icon">📑</span>
+                    <span class="nav-text" style="display:@(isCollapsed ? "none" : "inline")">CEIS Logs</span>
+                </NavLink>
+            </li>
+            <li>
+                <NavLink href="/ceis-msglogs" class="nav-link" Match="NavLinkMatch.All">
+                    <span class="nav-icon">📑</span>
+                    <span class="nav-text" style="display:@(isCollapsed ? "none" : "inline")">CEIS Message Logs</span>
+                </NavLink>
+            </li>
+
         </ul>
         <button class="theme-toggle" @onclick="ToggleTheme" title="Toggle dark mode">
             @(isDark ? "🌙" : "☀️")

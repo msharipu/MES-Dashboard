@@ -49,5 +49,20 @@ namespace MauiApp1
                     cmd.Parameters.Add(new OracleParameter(name, val ?? DBNull.Value));
             return await cmd.ExecuteNonQueryAsync();
         }
+
+        public async Task<bool> TestConnectionAsync()
+        {
+            try
+            {
+                using var conn = new OracleConnection(_connStr);
+                await conn.OpenAsync();
+                return conn.State == System.Data.ConnectionState.Open;
+            }
+            catch (Exception ex)
+            {
+                // Optionally: log ex.Message
+                return false;
+            }
+        }
     }
 }

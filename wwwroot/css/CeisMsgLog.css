@@ -1,0 +1,49 @@
+﻿.log-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+    .log-table th {
+        background-color: var(--header-bg);
+        color: var(--text-color);
+    }
+
+    .log-table th, .log-table td {
+        border-bottom: 1px solid var(--border-color);
+        padding: 6px 8px;
+    }
+
+    .log-table tr:hover {
+        background-color: rgba(0, 128, 255, 0.08);
+        cursor: pointer;
+    }
+
+.filter-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.filter-input {
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+}
+
+.detail-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.detail-sheet {
+    background: var(--card-bg);
+    padding: 20px;
+    border-radius: 12px;
+    width: 400px;
+    box-shadow: var(--shadow);
+}

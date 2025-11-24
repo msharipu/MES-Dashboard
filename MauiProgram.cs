@@ -12,7 +12,7 @@ namespace MauiApp1
         public static MauiApp CreateMauiApp()
         {
             var builder = MauiApp.CreateBuilder();
-                        //.SetBasePath(FileSystem.AppDataDirectory)
+            //.SetBasePath(FileSystem.AppDataDirectory)
 
             var config = new ConfigurationBuilder()
                         .SetBasePath(AppContext.BaseDirectory)
@@ -42,16 +42,22 @@ namespace MauiApp1
 
             string connStr = $"User Id={username};Password={password};{dataSource}";
 
+            //#if DEBUG
+            //            builder.Services.AddSingleton<IMesRepository, MockMesRepository>();
+            //#else
             builder.Services.AddSingleton<IMesRepository>(sp => new OracleMesRepository(connStr));
-            builder.Services.AddSingleton(new MesOracleService(connStr));
-            builder.Services.AddSingleton(new MesToolService(connStr));
+            //#endif
+
             builder.Services.AddSingleton<WipService>();
+            builder.Services.AddSingleton<ToolService>();
+            builder.Services.AddSingleton<CeisLogService>();
+            builder.Services.AddSingleton<CeisMsgLogService>();
 
             builder.Services.AddMauiBlazorWebView();
 
 #if DEBUG
             builder.Services.AddBlazorWebViewDeveloperTools();
-    		builder.Logging.AddDebug();
+            builder.Logging.AddDebug();
 
             // Ensure UseLeakDetection is called after logging has been configured!
             builder.UseLeakDetection(collectionTarget =>

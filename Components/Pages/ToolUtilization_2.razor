@@ -1,7 +1,8 @@
 ﻿@page "/tools"
 <link href="css/ToolUtilization_2.css" rel="stylesheet" />
 @using MauiApp1.Components
-@inject MesToolService ToolService
+@* @inject MesToolService ToolService *@
+@inject ToolService ToolService
 
 <h2>MES Tool Status</h2>
 
@@ -17,33 +18,27 @@ else if (loadError != null)
 }
 else
 {
-    <label for="resTypeSelect">Type:</label>
-    <select id="resTypeSelect" @bind="selectedResType">
-        <option value="">-- Show All --</option>
-        @foreach (var type in ResTypes)
-        {
-            <option value="@type">@type</option>
-        }
-    </select>
+    <!-- Filters / Actions -->
+    <div class="res-toolbar">
+      <div class="filters">
+        <label>Type</label>
+        <select @bind="selectedResType">
+          <option value="">-- Show All --</option>
+          @foreach (var t in ResTypes) { <option value="@t">@t</option> }
+        </select>
 
-    <label for="areaSelect" style="margin-left:1rem;">Area:</label>
-    <select id="areaSelect" @bind="selectedArea">
-        <option value="">-- Show All --</option>
-        @foreach (var area in Areas)
-        {
-            <option value="@area">@area</option>
-        }
-    </select>
+        <label>Area</label>
+        <select @bind="selectedArea">
+          <option value="">-- Show All --</option>
+          @foreach (var a in Areas) { <option value="@a">@a</option> }
+        </select>
 
-    <label for="toolCount" style="margin-left:1rem;">Tool Count: @FilteredTools.Count()</label>
-    @* <label for="resTypeSelect">Area:</label>
-    <select id="resTypeSelect" @bind="selectedResType">
-        <option value="">-- Show All --</option>
-        @foreach (var area in Areas)
-        {
-            <option value="@area">@area</option>
-        }
-    </select> *@
+        <label for="toolCount" style="margin-left:1rem;">Tool Count: @FilteredTools.Count()</label>
+      </div>
+
+      
+    </div>
+
 
 
     <div class="tool-card-grid @(showDetails ? "grid-leave" : null)">
@@ -56,14 +51,6 @@ else
         }
     </div>
 
-    @* <div class="tool-card-grid">
-
-        @foreach (var tool in FilteredTools)
-        {
-            <EqCard @key="tool.RES_ID" Tool="tool" CardKey="@($"{tool.RES_TYPE}:{tool.RES_ID}")" />
-        }
-
-    </div> *@
 
     @if (showDetails && selected is not null)
     {
@@ -103,15 +90,7 @@ else
                 @* Ports, recipes, alarms, anything you like *@
                 <section>
                     <h3>Ports</h3>
-                    @* <div class="ports">
-                        @foreach (var p in (selected.PortInfo ?? new()))
-                        {
-                            <div class="port-pill @p.PORT_STATUS">
-                                <span class="port-name">@p.PORT_ID</span>
-                                <span class="port-dot"></span>
-                            </div>
-                        }
-                    </div> *@
+
                     @if ((selected?.Ports?.Count ?? 0) == 0)
                     {
                         <p style="color:#777;">No ports found.</p>
@@ -142,10 +121,6 @@ else
     IEnumerable<string> ResTypes => Tools.Select(t => t.ResType).Distinct().OrderBy(x => x);
     IEnumerable<string> Areas => Tools.Select(t => t.AreaId).Distinct().OrderBy(x => x);
 
-    // IEnumerable<MesTool> FilteredTools =>
-    //     string.IsNullOrWhiteSpace(selectedResType)
-    //     ? Tools
-    //     : Tools.Where(t => t.RES_TYPE == selectedResType);
     IEnumerable<MesTool> FilteredTools =>
     Tools.Where(t =>
         (string.IsNullOrWhiteSpace(selectedResType) || t.ResType == selectedResType) &&
