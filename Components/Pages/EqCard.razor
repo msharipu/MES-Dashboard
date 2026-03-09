@@ -1,11 +1,17 @@
 ﻿
 <div class="card card-stacked cursor-pointer" @onclick="OpenDetails">
+    @* <div class="card-body @(StatusClass switch {
+                    "online" => "bg-green",
+                    "idle" => "bg-yellow",
+                    "down" => "bg-red",
+                    _ => "bg-secondary"
+                })"> *@
     <div class="card-body">
         <div class="d-flex justify-content-between">
             <div class="h3">@Tool.ResId</div>
 
             <span class="
-                badge 
+                badge-status 
                 @(StatusClass switch {
                     "online" => "bg-green",
                     "idle" => "bg-yellow",
@@ -13,11 +19,13 @@
                     _ => "bg-secondary"
                 })
             ">
-                @Tool.ResCtrlMode
+                @{var output = string.IsNullOrWhiteSpace(Tool.ResCtrlMode) ? "UN" : @Tool.ResCtrlMode;}
+                @output
             </span>
         </div>
 
         <div class="text-muted">
+        @* <div class="text-light"> *@
             @Tool.ResType • @Tool.AreaId
         </div>
 
@@ -25,7 +33,18 @@
             @foreach (var p in Tool.Ports)
             {
                 <div class="col-auto">
-                    <span class="badge bg-blue">@p.PortId</span>
+                    <span class="badge 
+                        @(p.TrsState switch {
+                            "RTL" or "RTU" => "bg-blue",
+                            "LDCM" or "UDCM" => "bg-yellow",
+                            "TB" => "bg-red",
+                            _ => "bg-secondary"
+                        })"
+                        data-bs-toggle="tooltip"
+                        data-bs-placement="top"
+                        title="@($"State: {p.TrsState}\nLot: {p.LotId}\nCarrier: {p.CrrId}")">
+                        @p.PortId
+                    </span>
                 </div>
             }
         </div>

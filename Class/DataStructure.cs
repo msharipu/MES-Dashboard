@@ -169,4 +169,85 @@ namespace MauiApp1
         public DateTime? UpdateTime { get; set; }
     }
     #endregion
+
+    #region TASKBOARD
+    public sealed class TaskAttachment
+    {
+        public Guid Id { get; set; }
+        public string FileName { get; set; } = "";
+        public string FilePath { get; set; } = "";
+        public string ContentType { get; set; } = "";
+        public long SizeBytes { get; set; }
+        public string? PreviewDataUrl { get; set; } = ""; // base64 preview for WebView
+    }
+
+
+    public interface IAttachmentPickerService
+    {
+        Task<List<TaskAttachment>> PickAndSaveAttachmentsAsync();
+    }
+
+    public sealed class AttachmentPickerService : IAttachmentPickerService
+    {
+        public async Task<List<TaskAttachment>> PickAndSaveAttachmentsAsync()
+        {
+            return await MainThread.InvokeOnMainThreadAsync(async () =>
+            {
+                var list = new List<TaskAttachment>();
+
+                var files = await FilePicker.PickMultipleAsync(new PickOptions
+                {
+                    PickerTitle = "Select attachments"
+                    // No file type restriction => any file
+                });
+
+                if (files == null) return list;
+
+                var dir = Path.Combine(FileSystem.AppDataDirectory, "task-attachments");
+                Directory.CreateDirectory(dir);
+
+                foreach (var f in files)
+                {
+                    var ext = Path.GetExtension(f.FileName);
+                    var savedName = $"{Guid.NewGuid():N}{ext}";
+                    var savedPath = Path.Combine(dir, savedName);
+
+                    await using (var inStream = await f.OpenReadAsync())
+                    await using (var outStream = File.Create(savedPath))
+                    {
+                        await inStream.CopyToAsync(outStream);
+                    }
+
+                    list.Add(new TaskAttachment
+                    {
+                        Id = Guid.NewGuid(),
+                        FileName = f.FileName,
+                        FilePath = savedPath,
+                        ContentType = GuessContentType(f.FileName),
+                        SizeBytes = new FileInfo(savedPath).Length
+                    });
+                }
+
+                return list;
+            });
+        }
+
+        public static string GuessContentType(string fileName)
+        {
+            var ext = Path.GetExtension(fileName).ToLowerInvariant();
+            return ext switch
+            {
+                ".png" => "image/png",
+                ".jpg" or ".jpeg" => "image/jpeg",
+                ".gif" => "image/gif",
+                ".pdf" => "application/pdf",
+                ".zip" => "application/zip",
+                ".txt" or ".log" => "text/plain",
+                _ => "application/octet-stream"
+            };
+        }
+
+       
+    }
+    #endregion
 }

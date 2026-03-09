@@ -1,143 +1,272 @@
-﻿:root[data-bs-theme="light"] {
+﻿/* ===========================
+   1. THEME ROOT VARIABLES
+   =========================== */
+
+/* Light Theme */
+:root[data-bs-theme="light"] {
     --tblr-body-bg: #f5f7fb !important;
-    --tblr-body-color: #1f1f1f !important;
+    --tblr-card-bg: #ffffff !important;
+    --tblr-body-color: #1f2937 !important; /* dark gray text */
+    --tblr-secondary-color: #6b7280 !important; /* muted text */
+    --tblr-border-color: #e2e8f0 !important;
 }
 
-/* Ensure Tabler color variables apply correctly inside MAUI WebView */
+/* Dark Theme */
 :root[data-bs-theme="dark"] {
     --tblr-body-bg: #1c1f26 !important;
     --tblr-card-bg: #23262e !important;
+    --tblr-body-color: #e2e8f0 !important; /* light text */
+    --tblr-secondary-color: #94a3b8 !important; /* muted text */
+    --tblr-border-color: rgba(148,163,184,0.35) !important;
     --tblr-table-bg: transparent;
-    --tblr-body-color: #e2e8f0 !important; /* Light text */
-    --tblr-secondary-color: #94a3b8 !important; /* Muted text */
 }
 
-/* Navigation bar*/
-.nav-link {
-    display: flex;
-    align-items: center;
-    gap: .5rem;
-    padding: .6rem .8rem;
-    border-radius: 6px;
-    color: #b0c4d9;
+/* Global body */
+body {
+    background: var(--tblr-body-bg);
+    color: var(--tblr-body-color);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-    .nav-link:hover {
-        background: rgba(255,255,255,0.08);
+
+/* ===========================
+   2. SIDEBAR & NAVIGATION
+   =========================== */
+
+/* Sidebar width is controlled in layout via inline style; here we do visual tweaks */
+.navbar-vertical {
+    padding-top: 0.75rem;
+}
+
+    /* Align nav items left, icons + text */
+    .navbar-vertical .navbar-nav {
+        padding-left: 0.75rem !important;
     }
 
-    .nav-link.active {
-        background: rgba(255,255,255,0.12);
-        color: #fff !important;
+    .navbar-vertical .nav-link {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        padding: .55rem .75rem;
+        border-radius: 6px;
+        text-align: left !important;
+        justify-content: flex-start !important;
+        color: #b0c4d9; /* sidebar text */
+        font-size: 0.95rem;
     }
 
+        .navbar-vertical .nav-link span {
+            text-align: left !important;
+        }
+
+        .navbar-vertical .nav-link:hover {
+            background: rgba(255,255,255,0.08);
+        }
+
+        .navbar-vertical .nav-link.active {
+            background: rgba(255,255,255,0.16);
+            color: #ffffff !important;
+        }
+
+/* Icon spacing */
 .nav-link-icon {
     font-size: 1.3rem;
     width: 1.8rem;
     text-align: center;
 }
 
-/* Force sidebar nav items to align left */
-.navbar-vertical .navbar-nav {
-    padding-left: 0.75rem !important;
-}
-
-.navbar-vertical .nav-link {
-    text-align: left !important;
-    justify-content: flex-start !important;
-}
-
-.nav-link span {
-    text-align: left !important;
+/* Top navbar (header) can stay mostly Tabler default; small tweak for theme button */
+.navbar .btn-light i {
+    font-size: 1.2rem;
 }
 
 
-body {
-    background: var(--tblr-body-bg);
-    color: var(--tblr-body-color);
+/* ===========================
+   3. CARDS & KPI LOOK
+   =========================== */
+
+.card {
+    background-color: var(--tblr-card-bg) !important;
+    border-color: var(--tblr-border-color) !important;
 }
 
-/* Fix unreadable badge text colors inside MAUI WebView */
+    .card.card-sm .card-body {
+        padding: 0.75rem 1rem;
+    }
+
+.page-title {
+    margin-bottom: 0.75rem;
+}
+
+
+/* ===========================
+   4. BADGES (STATUS CHIPS)
+   =========================== */
+
 .badge {
     color: #ffffff !important;
     font-weight: 600;
+    border-radius: 999px;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.75rem;
+    /*cursor: help;*/
 }
 
-    /* Optional: better colors for common MES statuses */
+    /* Compact status badge for ResCtrlMode */
+    .badge-status {
+        color: #ffffff !important;
+        padding: 0.15rem 0.45rem !important;
+        min-width: 2.2rem; /* keeps OF / OR centered */
+        text-align: center;
+        font-size: 0.75rem;
+        line-height: 1.2;
+        border-radius: 6px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+    }
+
+    /* Generic colors */
     .badge.bg-blue {
         background-color: #1c7ed6 !important;
-        color: #ffffff !important;
     }
 
     .badge.bg-red {
         background-color: #fa5252 !important;
-        color: #ffffff !important;
     }
 
     .badge.bg-green {
         background-color: #40c057 !important;
-        color: #ffffff !important;
     }
 
     .badge.bg-yellow {
         background-color: #fab005 !important;
-        color: #ffffff !important;
     }
 
+/* MES-specific semantic badges */
 .badge-wip {
     background-color: #228be6 !important;
-    color: white !important;
 }
 
 .badge-hold {
     background-color: #e03131 !important;
-    color: white !important;
 }
 
 .badge-complete {
     background-color: #37b24d !important;
-    color: white !important;
 }
 
 .badge-wait {
     background-color: #f59f00 !important;
-    color: white !important;
 }
 
-/* TABLE TEXT FIX */
+/* Sticky legend bar for Tool Utilization page */
+.legend-sticky {
+    position: sticky;
+    top: 0; /* stick to top of scroll area */
+    z-index: 1020; /* above cards */
+    background: var(--tblr-body-bg);
+    padding-top: 0.5rem;
+}
+
+
+/* ===========================
+   5. TABLES (WIP, CEIS, Home, etc.)
+   =========================== */
+
+/* Ensure all Tabler tables inherit themed text color */
 table, .table, .card-table {
     color: var(--tblr-body-color) !important;
 }
 
-    /* TABLE ROW BACKGROUND FIX */
+    /* Row backgrounds */
     .table tbody tr {
         background-color: transparent !important;
     }
 
+/* Hover highlight */
 .table-hover tbody tr:hover {
-    background-color: rgba(255,255,255,0.05) !important;
+    background-color: rgba(15, 23, 42, 0.03) !important; /* light tweak overridden below for dark */
 }
 
-/* TABLE HEADER FIX FOR LIGHT MODE */
+/* --- Light Mode Table Header & Stripes --- */
 :root[data-bs-theme="light"] .table thead th {
-    color: #1f2937 !important; /* dark gray / almost black */
+    color: #1f2937 !important; /* near black */
     font-weight: 600 !important;
-    background: #f1f5f9 !important; /* subtle light header */
+    background: #f1f5f9 !important; /* light grey header */
     border-bottom: 2px solid #e2e8f0 !important;
-}
-
-/* TABLE HEADER FIX FOR DARK MODE */
-:root[data-bs-theme="dark"] .table thead th {
-    color: #e2e8f0 !important; /* bright readable text */
-    font-weight: 600 !important;
-    background: rgba(255,255,255,0.05) !important;
-    border-bottom: 1px solid rgba(255,255,255,0.08) !important;
 }
 
 :root[data-bs-theme="light"] .table tbody tr:nth-child(even) {
     background-color: #f9fafb !important;
 }
 
+:root[data-bs-theme="light"] .table-hover tbody tr:hover {
+    background-color: #e5f0ff !important;
+}
+
+/* --- Dark Mode Table Header & Stripes --- */
+:root[data-bs-theme="dark"] .table thead th {
+    color: #e2e8f0 !important;
+    font-weight: 600 !important;
+    background: rgba(255,255,255,0.05) !important;
+    border-bottom: 1px solid rgba(255,255,255,0.08) !important;
+}
+
 :root[data-bs-theme="dark"] .table tbody tr:nth-child(even) {
     background-color: rgba(255,255,255,0.03) !important;
 }
+
+:root[data-bs-theme="dark"] .table-hover tbody tr:hover {
+    background-color: rgba(255,255,255,0.08) !important;
+}
+
+
+/* ===========================
+   6. MODALS (CEIS details, Tool details)
+   =========================== */
+
+.modal-content {
+    background-color: var(--tblr-card-bg) !important;
+    color: var(--tblr-body-color) !important;
+    border-color: var(--tblr-border-color) !important;
+}
+
+.modal-backdrop.show {
+    opacity: .35;
+}
+
+
+/* ===========================
+   7. SMALL UTILITY TWEAKS
+   =========================== */
+
+/* make page background consistent */
+.page-body, .page-wrapper {
+    background: var(--tblr-body-bg);
+}
+
+/* Muted text class - used in Port cards & KPIs */
+.text-secondary {
+    color: var(--tblr-secondary-color) !important;
+}
+
+/* Keep inputs readable in dark mode */
+:root[data-bs-theme="dark"] .form-control,
+:root[data-bs-theme="dark"] .form-select {
+    background-color: #111827 !important;
+    color: #e5e7eb !important;
+    border-color: #4b5563 !important;
+}
+
+    :root[data-bs-theme="dark"] .form-control::placeholder {
+        color: #6b7280 !important;
+    }
+
+/* Fix checkbox label alignment in WIP auto-refresh */
+.form-check-input {
+    margin-top: 0.2rem;
+}
+
+

@@ -1,0 +1,192 @@
+﻿/* ===========================
+   8. TASK BOARD (KANBAN)
+   =========================== */
+/* Kanban layout: tuned for desktop + MAUI WebView */
+.kanban-board {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(260px, 1fr));
+    gap: 12px;
+    align-items: start;
+}
+
+@media (max-width: 1200px) {
+    .kanban-board {
+        grid-template-columns: repeat(2, minmax(260px, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .kanban-board {
+        grid-template-columns: 1fr;
+    }
+}
+
+.kanban-col {
+    background: var(--tblr-card-bg);
+    border: 1px solid var(--tblr-border-color);
+    border-radius: 10px;
+    min-height: 280px;
+    overflow: hidden;
+}
+
+.kanban-col-header {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--tblr-border-color);
+    background: rgba(0,0,0,0.02);
+}
+
+:root[data-bs-theme="dark"] .kanban-col-header {
+    background: rgba(255,255,255,0.03);
+}
+
+.kanban-col-body {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: calc(100vh - 320px);
+    overflow: auto;
+    min-height: 80px;
+}
+
+.kanban-card {
+    cursor: grab;
+    user-select: none;
+}
+
+    .kanban-card:active {
+        cursor: grabbing;
+        transform: scale(0.98);
+    }
+
+    .kanban-card[draggable="true"] {
+        transition: transform .08s ease;
+    }
+
+.kanban-title {
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.kanban-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.kanban-notes {
+    white-space: pre-wrap;
+    opacity: 0.95;
+}
+
+.kanban-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+/* Highlight a column when a card is dragged over it */
+.kanban-col.drop-hover {
+    outline: 2px dashed rgba(59,130,246,0.9);
+    outline-offset: -6px;
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+}
+
+/* Sticky move bar stays visible while scrolling */
+.move-bar-sticky {
+    position: sticky;
+    top: 0.75rem;
+    z-index: 1020; /* above cards */
+}
+
+/* Visual cue for selected card in move mode */
+.kanban-card.move-selected {
+    border: 2px solid rgba(59,130,246,0.9);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+}
+
+/* Floating Action Button (FAB) */
+.fab-new-task {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: none;
+    background: #206bc4; /* Tabler primary */
+    color: #fff;
+    font-size: 1.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+    z-index: 1050;
+    cursor: pointer;
+}
+
+    .fab-new-task:hover {
+        background: #1a5fb4;
+        transform: scale(1.05);
+    }
+
+    .fab-new-task:active {
+        transform: scale(0.96);
+    }
+
+.fab-new-task {
+    animation: fab-pop 0.25s ease-out;
+}
+
+@keyframes fab-pop {
+    from {
+        transform: scale(0.6);
+        opacity: 0;
+    }
+
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+/* Simple CSS collapse (no Bootstrap JS) */
+.collapse-panel {
+    overflow: hidden;
+    transition: max-height .2s ease, opacity .2s ease;
+}
+
+    .collapse-panel.is-open {
+        max-height: 1200px; /* big enough for your filters */
+        opacity: 1;
+    }
+
+    .collapse-panel.is-collapsed {
+        max-height: 0;
+        opacity: 0;
+    }
+
+
+.task-img-thumb {
+    width: 140px;
+    height: auto;
+    display: block;
+    cursor: zoom-in;
+}
+
+.img-viewer-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    max-height: 75vh;
+    overflow: auto;
+    border-radius: 8px;
+}
+
+.img-viewer {
+    max-width: 100%;
+    max-height: 75vh;
+    object-fit: contain;
+    cursor: zoom-out;
+}

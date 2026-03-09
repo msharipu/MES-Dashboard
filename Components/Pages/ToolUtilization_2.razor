@@ -1,10 +1,10 @@
 ﻿@page "/tool-utilization"
 @inject ToolService ToolService
 @using MauiApp1.Components
-
+@* 
 <div class="page-header mb-3">
     <h2 class="page-title">MES Tool Status</h2>
-</div>
+</div> *@
 
 @if (isLoading)
 {
@@ -16,10 +16,22 @@ else if (loadError != null)
 }
 else
 {
+    
     <!-- Filters -->
     <div class="card mb-3">
         <div class="card-body">
-            <div class="row g-2">
+    
+            <!-- Row 1: Tool Search (full width / by itself) -->
+            <div class="row g-2 mb-2">
+                <div class="col-12">
+                    <label class="form-label">Tool Search</label>
+                    <input class="form-control" placeholder="e.g. DBD101" @bind="toolSearch" />
+                </div>
+            </div>
+    
+            <!-- Row 2: All other filters -->
+            <div class="row g-2 align-items-end">
+    
                 <div class="col-sm-3">
                     <label class="form-label">Type</label>
                     <select class="form-select" @bind="selectedResType">
@@ -27,7 +39,7 @@ else
                         @foreach (var t in ResTypes) { <option value="@t">@t</option> }
                     </select>
                 </div>
-
+    
                 <div class="col-sm-3">
                     <label class="form-label">Area</label>
                     <select class="form-select" @bind="selectedArea">
@@ -35,9 +47,81 @@ else
                         @foreach (var a in Areas) { <option value="@a">@a</option> }
                     </select>
                 </div>
+    
+                <div class="col-sm-3">
+                    <label class="form-label">Port State</label>
+                    <select class="form-select" @bind="portState">
+                        <option value="">All</option>
+                        <option value="RTL">RTL</option>
+                        <option value="RTU">RTU</option>
+                        <option value="LDCM">LDCM</option>
+                        <option value="UDCM">UDCM</option>
+                        <option value="TB">TB</option>
+                    </select>
+                </div>
+    
+                <div class="col-sm-3">
+                    <label class="form-label">Control State</label>
+                    <select class="form-select" @bind="ctrlMode">
+                        <option value="">All</option>
+                        <option value="OR">OR</option>
+                        <option value="OL">OL</option>
+                        <option value="OF">OF</option>
+                        <option value="IDLE">IDLE</option>
+                        <option value="WAIT">WAIT</option>
+                        <option value="DOWN">DOWN</option>
+                        <option value="ERROR">ERROR</option>
+                    </select>
+                </div>
+    
+                <div class="col-sm-3">
+                    <label class="form-check">
+                        <input class="form-check-input" type="checkbox" @bind="onlyWithPorts" />
+                        <span class="form-check-label">Only tools with ports</span>
+                    </label>
+                </div>
+    
+                <div class="col-sm-3">
+                    <label class="form-check">
+                        <input class="form-check-input" type="checkbox" @bind="onlyProblemTools" />
+                        <span class="form-check-label">Only problems (OF/DOWN/ERROR)</span>
+                    </label>
+                </div>
+    
+                
+            </div>
 
-                <div class="col-sm-3 d-flex align-items-end">
-                    <span class="text-secondary">Tool Count: <b>@FilteredTools.Count()</b></span>
+            <div class="col-sm-3 d-flex justify-content-start">
+                @{
+                    var filteredList = FilteredTools.ToList();
+                }
+                <span class="text-secondary">Tool Count: <b>@filteredList.Count</b></span>
+            </div>
+    
+        </div>
+    </div>
+
+    <!-- Legend Tab -->
+    <div class="legend-sticky">
+        <div class="card mb-3">
+            <div class="card-body">
+                <label class="form-label">Legend</label>
+
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <span class="text-secondary me-2"><b>Resource</b></span>
+
+                    <span class="badge badge-status bg-green" title="Online Remote">OR</span>
+                    <span class="badge badge-status bg-blue" title="Idle">IDLE</span>
+                    <span class="badge badge-status bg-yellow" title="Waiting / Online Local">WAIT / OL</span>
+                    <span class="badge badge-status bg-red" title="Offline / Down / Error">OF / DOWN / ERROR</span>
+                    <span class="badge badge-status bg-secondary" title="Unknown">UN</span>
+                </div>
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <span class="text-secondary me-2"><b>Port</b></span>
+
+                    <span class="badge badge-status bg-blue" title="READY TO LOAD / READY TO UNLOAD">RTL / RTU</span>
+                    <span class="badge badge-status bg-yellow" title="LOAD COMPLETE / UNLOAD COMPLETE">LDCM / UDCM</span>
+                    <span class="badge badge-status bg-red" title="TRANSFER BLOCK">TB</span>
                 </div>
             </div>
         </div>
@@ -58,6 +142,7 @@ else
     <!-- Details Modal -->
     @if (showDetails && selected != null)
     {
+        @* <div class="modal fade show d-block"> *@
         <div class="modal modal-blur fade show d-block">
             <div class="modal-dialog modal-lg modal-dialog-centered">
                 <div class="modal-content">
@@ -111,13 +196,36 @@ else
     string? loadError;
     bool isLoading = true;
 
+    string toolSearch = "";
+    string portState = ""; // "", RTL, RTU, LDCM, UDCM, TB, etc.
+    string ctrlMode = ""; 
+    bool onlyWithPorts = false;
+    bool onlyProblemTools = false;
+
     IEnumerable<string> ResTypes => Tools.Select(t => t.ResType).Distinct().OrderBy(x => x);
     IEnumerable<string> Areas => Tools.Select(t => t.AreaId).Distinct().OrderBy(x => x);
 
     IEnumerable<MesTool> FilteredTools =>
         Tools.Where(t =>
+            // Tool search
+            (string.IsNullOrWhiteSpace(toolSearch) ||
+                (t.ResId?.Contains(toolSearch, StringComparison.OrdinalIgnoreCase) ?? false)) &&
+
+            // Type / Area
             (string.IsNullOrWhiteSpace(selectedResType) || t.ResType == selectedResType) &&
-            (string.IsNullOrWhiteSpace(selectedArea) || t.AreaId == selectedArea)
+            (string.IsNullOrWhiteSpace(selectedArea) || t.AreaId == selectedArea) &&
+
+            // Only tools with ports
+            (!onlyWithPorts || (t.Ports != null && t.Ports.Count > 0)) &&
+
+            // Only problem tools
+            (!onlyProblemTools || IsProblemTool(t)) &&
+
+            // Port state filter
+            (string.IsNullOrWhiteSpace(portState) || ToolHasPortState(t, portState)) &&
+
+            //Ctrl mode filter
+            (string.IsNullOrWhiteSpace(ctrlMode) || string.Equals(t.ResCtrlMode, ctrlMode, StringComparison.OrdinalIgnoreCase))
         );
 
     protected override async Task OnInitializedAsync()
@@ -139,4 +247,13 @@ else
         try { return DateTime.ParseExact(s[..14], "yyyyMMddHHmmss", null).ToString("yyyy-MM-dd HH:mm"); }
         catch { return s; }
     }
+
+    bool IsProblemTool(MesTool t)
+    {
+        var m = (t.ResCtrlMode ?? "").ToUpperInvariant();
+        return m is "OF" or "DOWN" or "ERROR";
+    }
+
+    bool ToolHasPortState(MesTool t, string st) =>
+        (t.Ports?.Any(p => string.Equals(p.TrsState, st, StringComparison.OrdinalIgnoreCase)) ?? false);
 }

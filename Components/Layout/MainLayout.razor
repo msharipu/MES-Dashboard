@@ -1,6 +1,9 @@
 ﻿@inherits LayoutComponentBase
+@inject NavigationManager Nav
 
 <div class="page">
+
+
 
     <!-- LEFT SIDEBAR -->
     <aside class="navbar navbar-vertical navbar-expand-lg navbar-dark bg-dark"
@@ -33,13 +36,19 @@
                     <i class="ti ti-report nav-link-icon"></i>
                     <span class="nav-link-title">CEIS Message Logs</span>
                 </NavLink>
+
+                <NavLink class="nav-link" href="/taskboard">
+                    <i class="ti ti-report nav-link-icon"></i>
+                    <span class="nav-link-title">Task Board</span>
+                </NavLink>
             </div>
 
-            <div class="container-xl d-flex justify-content-end">
+            @* <div class="container-xl d-flex justify-content-end"> *@
+            @* <div class="d-flex justify-content-end px-3 pb-3">
                 <button class="btn btn-light" @onclick="ToggleTheme">
                     <i class="ti @(isDark ? "ti-sun" : "ti-moon")"></i>
                 </button>
-            </div>
+            </div> *@
         </div>
         
        
@@ -51,17 +60,41 @@
     <div class="page-wrapper" style="margin-left:260px;">
 
         <!-- TOP HEADER -->
-        @* <header class="navbar navbar-expand-md bg-white border-bottom" style="height:60px;">
-            <div class="container-xl d-flex justify-content-end">
-                <button class="btn btn-light" @onclick="ToggleTheme">
-                    <i class="ti @(isDark ? "ti-sun" : "ti-moon")"></i>
-                </button>
+        <header class="navbar navbar-expand-md border-bottom bg-body sticky-top">
+            <div class="container-fluid">
+                <div class="d-flex align-items-center justify-content-between w-100">
+
+                    <!-- Left: Page Title -->
+                    <div>
+                        <div class="h2 m-0">@CurrentPageTitle</div>
+                        @if (!string.IsNullOrWhiteSpace(CurrentPageSubtitle))
+                        {
+                            <div class="text-secondary">@CurrentPageSubtitle</div>
+                        }
+                    </div>
+
+                    <!-- Right: signed-in user + theme -->
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="text-secondary">
+                            Signed in as <b>@LoggedInUser</b>
+                        </div>
+
+                        <button class="btn btn-outline-secondary"
+                                type="button"
+                                title="Toggle theme"
+                                @onclick="ToggleTheme">
+                            <i class="ti @(isDark ? "ti-sun" : "ti-moon")"></i>
+                        </button>
+                    </div>
+
+                </div>
             </div>
-        </header> *@
+        </header>
 
         <!-- MAIN BODY -->
         <div class="page-body">
-            <div class="container-xl py-4">
+            @* <div class="container-xl pt-1 pb-4"> *@
+            <div class="container-fluid pt-1 pb-4">
                 @Body
             </div>
         </div>
@@ -69,8 +102,61 @@
     </div>
 </div>
 
+@* @code {
+    bool isDark = false;
+
+    void ToggleTheme()
+    {
+        isDark = !isDark;
+        JS.InvokeVoidAsync("setTheme", isDark ? "dark" : "light");
+    }
+
+    [Inject] IJSRuntime JS { get; set; } = default!;
+} *@
+
 @code {
     bool isDark = false;
+
+    // Replace later with real auth/user
+    string LoggedInUser = "MES Eng";
+
+    string CurrentPageTitle => GetTitle(Nav.Uri);
+    string? CurrentPageSubtitle => GetSubtitle(Nav.Uri);
+
+    protected override void OnInitialized()
+    {
+        Nav.LocationChanged += (_, __) => InvokeAsync(StateHasChanged);
+    }
+
+    string GetTitle(string uri)
+    {
+        var path = new Uri(uri).AbsolutePath.ToLowerInvariant();
+
+        return path switch
+        {
+            "/" => "MES Dashboard",
+            "/tool-utilization" => "MES Tool Status",
+            "/wiptrack" => "Work In Process",
+            "/ceis-msglogs" => "CEIS Message Logs",
+            "/taskboard" => "Task Board",
+            _ => "MES Dashboard"
+        };
+    }
+
+    string? GetSubtitle(string uri)
+    {
+        var path = new Uri(uri).AbsolutePath.ToLowerInvariant();
+
+        return path switch
+        {
+            "/taskboard" => "Shared work assignment & monitoring",
+            "/tool-utilization" => "Live tool overview & quick diagnostics",
+            "/wiptrack" => "Lot flow, status and aging",
+            "/ceis-msglogs" => "Tool-to-host message trace",
+            "/" => "Operational overview",
+            _ => null
+        };
+    }
 
     void ToggleTheme()
     {

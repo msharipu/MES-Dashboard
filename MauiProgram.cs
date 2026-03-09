@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 //using Microsoft.Extensions.Configuration.EnvironmentVariables;
 using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.Logging;
+using static MauiApp1.Components.Pages.TaskBoard;
 
 
 namespace MauiApp1
@@ -52,6 +53,9 @@ namespace MauiApp1
             builder.Services.AddSingleton<ToolService>();
             builder.Services.AddSingleton<CeisLogService>();
             builder.Services.AddSingleton<CeisMsgLogService>();
+            //builder.Services.AddSingleton<IImageAttachmentService, ImageAttachmentService>();
+            builder.Services.AddSingleton<IAttachmentPickerService, AttachmentPickerService>();
+
 
             builder.Services.AddMauiBlazorWebView();
 
