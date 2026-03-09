@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using SQLite;
 
 namespace MauiApp1
 {
@@ -171,13 +172,45 @@ namespace MauiApp1
     #endregion
 
     #region TASKBOARD
+    [Table("TaskAttachments")]
     public sealed class TaskAttachment
     {
-        public Guid Id { get; set; }
+        [PrimaryKey]
+        public Guid AttachmentId { get; set; }
+
+        [Indexed]
+        public Guid TaskId { get; set; }
+
         public string FileName { get; set; } = "";
-        public string FilePath { get; set; } = "";
+        public string StoragePath { get; set; } = "";
         public string ContentType { get; set; } = "";
+        public string MimeType
+        {
+            get => ContentType;
+            set => ContentType = value;
+        }
+
         public long SizeBytes { get; set; }
+        public string ContentHashSha256 { get; set; } = "";
+
+        public DateTime CreatedAt { get; set; }
+        public DateTime? LastSyncedAt { get; set; }
+        public DateTime? ServerUpdatedAt { get; set; }
+
+        [Ignore]
+        public Guid Id
+        {
+            get => AttachmentId;
+            set => AttachmentId = value;
+        }
+
+        [Ignore]
+        public string FilePath
+        {
+            get => StoragePath;
+            set => StoragePath = value;
+        }
+
         public string? PreviewDataUrl { get; set; } = ""; // base64 preview for WebView
     }
 
@@ -220,11 +253,12 @@ namespace MauiApp1
 
                     list.Add(new TaskAttachment
                     {
-                        Id = Guid.NewGuid(),
+                        AttachmentId = Guid.NewGuid(),
                         FileName = f.FileName,
-                        FilePath = savedPath,
+                        StoragePath = savedPath,
                         ContentType = GuessContentType(f.FileName),
-                        SizeBytes = new FileInfo(savedPath).Length
+                        SizeBytes = new FileInfo(savedPath).Length,
+                        CreatedAt = DateTime.UtcNow
                     });
                 }
 

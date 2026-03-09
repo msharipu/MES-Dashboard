@@ -1,18 +1,21 @@
 ﻿using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using MauiApp1;
+using MauiApp1.Models;
+using MauiApp1.Services;
+using System.Text.Json;
 
 namespace MauiApp1.Components.Pages
 {
-    public partial class TaskBoard
+    public partial class TaskBoard : IDisposable
     {
-        //[Inject]
-        //IImageAttachmentService ImageSvc { get; set; }
+        [Inject]
+        public required TaskService TaskService { get; set; }
+        [Inject]
+        public required ISyncOrchestrator SyncOrchestrator { get; set; }
+        [Inject]
+        public required IConflictInboxService ConflictInboxService { get; set; }
+
         private readonly List<KanbanColumn> Columns = new()
         {
             new("backlog",    "Backlog",     "#8b95a5"),
@@ -22,49 +25,49 @@ namespace MauiApp1.Components.Pages
         };
 
         private bool _notesPasteBound;
-        private List<TaskCard> Tasks = new();
+        private readonly List<TaskItem> Tasks = new();
+        private IReadOnlyList<TaskActivityLog> taskActivity = Array.Empty<TaskActivityLog>();
+        private IReadOnlyList<ConflictInboxItem> openConflicts = Array.Empty<ConflictInboxItem>();
 
         private string search = "";
         private string owner = "";
         private string priority = "";
         private string type = "";
-        private bool onlyOverdue = false;
+        private bool onlyOverdue;
 
-        public string Category { get; set; } = "MES";     // Hold / Tool / MES / PM / Investigation / Follow-up
-        public string Shift { get; set; } = "Day";        // Day / Night
-        public string Team { get; set; } = "MES";         // PE / Yield / MES / Maint / Ops
-        //public bool IsUnassigned => string.IsNullOrWhiteSpace(owner);
+        public string Category { get; set; } = "MES";
+        public string Shift { get; set; } = "Day";
+        public string Team { get; set; } = "MES";
 
-        private List<string> Categories = new() { "Hold", "Tool", "MES", "PM", "Investigation", "Follow-up" };
-        private List<string> Teams = new() { "PE", "Yield", "MES", "Maint", "Ops" };
-        private List<string> Shifts = new() { "Day", "Night" };
+        private readonly List<string> Categories = new() { "Hold", "Tool", "MES", "PM", "Investigation", "Follow-up" };
+        private readonly List<string> Teams = new() { "PE", "Yield", "MES", "Maint", "Ops" };
+        private readonly List<string> Shifts = new() { "Day", "Night" };
 
-        // New filters
         private string category = "";
         private string team = "";
         private string shift = "";
-        private bool onlyUnassigned = false;
-        private int dueInHours = 0; // 0 = off
+        private bool onlyUnassigned;
+        private int dueInHours;
 
-        // TODO: later replace with actual login / AD name
         private string currentUser = "MES Eng";
-        private bool filtersCollapsed = false;
+        private bool filtersCollapsed;
+        private bool syncInProgress;
         private bool showImageViewer;
         private string? viewerSrc;
         private string? viewerTitle;
 
-        private void ToggleFilters()
-        {
-            filtersCollapsed = !filtersCollapsed;
-        }
+        private Guid? moveTaskId;
+        private string? hoverCol;
+        private bool showModal;
+        private Guid? editingId;
+        private TaskDraft draft = new();
 
+        private DotNetObjectReference<TaskBoard>? _dotnetRef;
 
-        private bool IsMine(TaskCard t) =>
-            string.Equals(t.Owner?.Trim(), currentUser, StringComparison.OrdinalIgnoreCase);
+        private bool IsMoveMode => moveTaskId != null;
 
-        private bool IsUnassigned(TaskCard t) =>
-            string.IsNullOrWhiteSpace(t.Owner);
-
+        private string MoveTaskTitle =>
+            moveTaskId is null ? "" : (Tasks.FirstOrDefault(x => x.TaskId == moveTaskId.Value)?.Title ?? "");
 
         private IEnumerable<string> Owners =>
             Tasks.Select(t => t.Owner)
@@ -72,12 +75,12 @@ namespace MauiApp1.Components.Pages
                  .Distinct()
                  .OrderBy(x => x);
 
-        private List<string> Types = new()
-    {
-        "Hold Disposition", "Tool Issue", "Data Recovery", "PM/Calibration", "Investigation", "Follow-up"
-    };
+        private readonly List<string> Types =
+        [
+            "Hold Disposition", "Tool Issue", "Data Recovery", "PM/Calibration", "Investigation", "Follow-up"
+        ];
 
-        private IEnumerable<TaskCard> FilteredTasks =>
+        private IEnumerable<TaskItem> FilteredTasks =>
             Tasks.Where(t =>
                 (string.IsNullOrWhiteSpace(search) ||
                     (t.Title?.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false) ||
@@ -93,85 +96,82 @@ namespace MauiApp1.Components.Pages
                 && (string.IsNullOrWhiteSpace(team) || t.Team == team)
                 && (string.IsNullOrWhiteSpace(shift) || t.Shift == shift)
                 && (!onlyUnassigned || t.IsUnassigned)
-                && (dueInHours <= 0 || (t.DueAt is not null && t.DueAt.Value <= DateTime.Now.AddHours(dueInHours)))
-
+                && (dueInHours <= 0 || (t.DueAt is not null && t.DueAt.Value <= DateTime.UtcNow.AddHours(dueInHours)))
             );
 
-        // Pick & Drop state
-        private Guid? moveTaskId;
-        private string? hoverCol; // optional if you want hover via clicks later
-
-        private bool IsMoveMode => moveTaskId != null;
-
-        private string MoveTaskTitle =>
-            moveTaskId is null ? "" : (Tasks.FirstOrDefault(x => x.Id == moveTaskId.Value)?.Title ?? "");
-
-        // Modal
-        private bool showModal;
-        private Guid? editingId;
-        private TaskDraft draft = new();
-
-        protected override void OnInitialized()
+        protected override async Task OnInitializedAsync()
         {
-            var now = DateTime.Now;
-            Tasks = new List<TaskCard>
-        {
-            new() {
-                Id = Guid.NewGuid(),
-                Title = "Investigate tool OF after comms loss",
-                Type = "Tool Issue",
-                Priority = "P0",
-                Owner = "Shift PE",
-                ToolId = "ACS02",
-                LotId = "",
-                Status = "inprogress",
-                CreatedAt = now.AddHours(-3),
-                DueAt = now.AddHours(2),
-                Notes = "Check CEIS MSG logs. Verify host command queue and EQ event sequence."
-            },
-            new() {
-                Id = Guid.NewGuid(),
-                Title = "Disposition approval for HOLD lots (A03)",
-                Type = "Hold Disposition",
-                Priority = "P1",
-                Owner = "Yield Eng",
-                ToolId = "",
-                LotId = "LOT-1088",
-                Status = "waiting",
-                CreatedAt = now.AddHours(-10),
-                DueAt = now.AddHours(-1),
-                Notes = "Awaiting disposition from customer. Prepare summary with defect map screenshot."
-            },
-            new() {
-                Id = Guid.NewGuid(),
-                Title = "Recover missing WIP transaction (automation gap)",
-                Type = "Data Recovery",
-                Priority = "P1",
-                Owner = "MES Eng",
-                ToolId = "DBD101",
-                LotId = "LOT-1022",
-                Status = "backlog",
-                CreatedAt = now.AddDays(-1).AddHours(-2),
-                DueAt = now.AddHours(6),
-                Notes = "Verify service call sequence; re-run transaction with correct timestamp."
-            },
-            new() {
-                Id = Guid.NewGuid(),
-                Title = "PM checklist verification",
-                Type = "PM/Calibration",
-                Priority = "P2",
-                Owner = "Maintenance",
-                ToolId = "ACS301",
-                LotId = "",
-                Status = "done",
-                CreatedAt = now.AddDays(-2),
-                DueAt = null,
-                Notes = "Completed. Logged in PM system."
-            },
-        };
+            await ReloadTasksAsync();
         }
 
-        // Pick & Drop
+        public void Dispose()
+        {
+            _dotnetRef?.Dispose();
+        }
+
+        private async Task ReloadTasksAsync()
+        {
+            Tasks.Clear();
+            var allTasks = await TaskService.GetAllTasksAsync();
+            Tasks.AddRange(allTasks);
+            openConflicts = await ConflictInboxService.GetOpenConflictsAsync();
+        }
+
+        private void ToggleFilters() => filtersCollapsed = !filtersCollapsed;
+
+        private async Task SyncNowAsync()
+        {
+            if (syncInProgress)
+            {
+                return;
+            }
+
+            syncInProgress = true;
+            try
+            {
+                await SyncOrchestrator.TriggerManualSyncAsync();
+                await ReloadTasksAsync();
+            }
+            finally
+            {
+                syncInProgress = false;
+            }
+        }
+
+        private string GetConflictSummary(ConflictInboxItem conflict)
+        {
+            var fields = ParseConflictFields(conflict);
+            return fields.Count == 0
+                ? conflict.Message
+                : $"{conflict.Message} Fields: {string.Join(", ", fields)}";
+        }
+
+        private async Task ResolveKeepMineAsync(Guid conflictId)
+        {
+            await ConflictInboxService.ResolveKeepMineAsync(conflictId);
+            await SyncOrchestrator.TriggerManualSyncAsync();
+            await ReloadTasksAsync();
+        }
+
+        private async Task ResolveAcceptServerAsync(Guid conflictId)
+        {
+            await ConflictInboxService.ResolveAcceptServerAsync(conflictId);
+            await ReloadTasksAsync();
+        }
+
+        private static IReadOnlyList<string> ParseConflictFields(ConflictInboxItem conflict)
+        {
+            if (string.IsNullOrWhiteSpace(conflict.ConflictFieldsJson))
+            {
+                return Array.Empty<string>();
+            }
+
+            return JsonSerializer.Deserialize<List<string>>(conflict.ConflictFieldsJson) ?? new List<string>();
+        }
+
+        private bool IsMine(TaskItem t) =>
+            string.Equals(t.Owner?.Trim(), currentUser, StringComparison.OrdinalIgnoreCase);
+
         private void BeginMove(Guid id)
         {
             moveTaskId = id;
@@ -182,32 +182,35 @@ namespace MauiApp1.Components.Pages
             moveTaskId = null;
         }
 
-        private void MoveTo(string colKey)
+        private async Task MoveTo(string colKey)
         {
             if (moveTaskId is null) return;
 
-            var t = Tasks.FirstOrDefault(x => x.Id == moveTaskId.Value);
-            if (t is not null)
+            var t = Tasks.FirstOrDefault(x => x.TaskId == moveTaskId.Value);
+            if (t is null)
             {
-                t.Status = colKey;
-                StateHasChanged();
+                moveTaskId = null;
+                return;
             }
 
+            t.Status = colKey;
+            await TaskService.UpdateTaskAsync(t, currentUser);
             moveTaskId = null;
+            await ReloadTasksAsync();
         }
 
-        // Modal actions
         private void OpenNewTask() => OpenNewTask("backlog");
 
         private void OpenNewTask(string status)
         {
             editingId = null;
+            taskActivity = Array.Empty<TaskActivityLog>();
             draft = new TaskDraft
             {
                 Title = "",
                 Type = Types.First(),
                 Priority = "P2",
-                Owner = Owners.FirstOrDefault() ?? "Shift PE",
+                Owner = Owners.FirstOrDefault() ?? currentUser,
                 ToolId = "",
                 LotId = "",
                 Notes = "",
@@ -220,9 +223,14 @@ namespace MauiApp1.Components.Pages
             showModal = true;
         }
 
-        private void OpenEdit(Guid id)
+        private async Task OpenEdit(Guid id)
         {
-            var t = Tasks.First(x => x.Id == id);
+            var t = await TaskService.GetTaskByIdAsync(id);
+            if (t is null)
+            {
+                return;
+            }
+
             editingId = id;
             draft = new TaskDraft
             {
@@ -232,14 +240,16 @@ namespace MauiApp1.Components.Pages
                 Owner = t.Owner,
                 ToolId = t.ToolId,
                 LotId = t.LotId,
-                Notes = t.Notes,
+                Notes = t.ShortRemark,
                 Status = t.Status,
                 DueAt = t.DueAt,
                 Category = t.Category,
                 Team = t.Team,
                 Shift = t.Shift,
-                Attachments = t.Attachments
+                Attachments = t.Attachments.Select(CloneAttachment).ToList()
             };
+
+            taskActivity = await TaskService.GetTaskActivityAsync(id);
             showModal = true;
         }
 
@@ -249,62 +259,74 @@ namespace MauiApp1.Components.Pages
             editingId = null;
         }
 
-        private void SaveTask()
+        private async Task SaveTask()
         {
-            if (string.IsNullOrWhiteSpace(draft.Title)) return;
+            if (string.IsNullOrWhiteSpace(draft.Title))
+            {
+                return;
+            }
 
             if (editingId is null)
             {
-                Tasks.Insert(0, new TaskCard
+                var created = new TaskItem
                 {
-                    Id = Guid.NewGuid(),
+                    TaskId = Guid.NewGuid(),
                     Title = draft.Title.Trim(),
                     Type = draft.Type,
                     Priority = draft.Priority,
                     Owner = draft.Owner,
                     ToolId = draft.ToolId?.Trim() ?? "",
                     LotId = draft.LotId?.Trim() ?? "",
-                    Notes = draft.Notes?.Trim() ?? "",
+                    ShortRemark = draft.Notes?.Trim() ?? "",
                     Status = draft.Status,
-                    CreatedAt = DateTime.Now,
-                    DueAt = draft.DueAt,
+                    CreatedAt = DateTime.UtcNow,
+                    DueDate = draft.DueAt,
                     Category = draft.Category,
                     Team = draft.Team,
                     Shift = draft.Shift,
-                    Attachments = draft.Attachments
-                });
+                    Attachments = draft.Attachments.Select(CloneAttachment).ToList()
+                };
+
+                await TaskService.CreateTaskAsync(created, currentUser);
             }
             else
             {
-                var t = Tasks.First(x => x.Id == editingId.Value);
-                t.Title = draft.Title.Trim();
-                t.Type = draft.Type;
-                t.Priority = draft.Priority;
-                t.Owner = draft.Owner;
-                t.ToolId = draft.ToolId?.Trim() ?? "";
-                t.LotId = draft.LotId?.Trim() ?? "";
-                t.Notes = draft.Notes?.Trim() ?? "";
-                t.Status = draft.Status;
-                t.DueAt = draft.DueAt;
-                t.Category = draft.Category;
-                t.Team = draft.Team;
-                t.Shift = draft.Shift;
-                t.Attachments = draft.Attachments;
+                var existing = await TaskService.GetTaskByIdAsync(editingId.Value);
+                if (existing is null)
+                {
+                    CloseModal();
+                    return;
+                }
 
+                existing.Title = draft.Title.Trim();
+                existing.Type = draft.Type;
+                existing.Priority = draft.Priority;
+                existing.Owner = draft.Owner;
+                existing.ToolId = draft.ToolId?.Trim() ?? "";
+                existing.LotId = draft.LotId?.Trim() ?? "";
+                existing.ShortRemark = draft.Notes?.Trim() ?? "";
+                existing.Status = draft.Status;
+                existing.DueDate = draft.DueAt;
+                existing.Category = draft.Category;
+                existing.Team = draft.Team;
+                existing.Shift = draft.Shift;
+                existing.Attachments = draft.Attachments.Select(CloneAttachment).ToList();
+
+                await TaskService.UpdateTaskAsync(existing, currentUser);
             }
 
+            await ReloadTasksAsync();
             CloseModal();
         }
 
-        private void Delete(Guid id)
+        private async Task Delete(Guid id)
         {
-            var t = Tasks.FirstOrDefault(x => x.Id == id);
-            if (t is not null) Tasks.Remove(t);
+            await TaskService.DeleteTaskAsync(id, currentUser);
             if (moveTaskId == id) moveTaskId = null;
+            await ReloadTasksAsync();
         }
 
-        // Helpers
-        private bool IsOverdue(TaskCard t) => t.DueAt is not null && t.DueAt.Value < DateTime.Now && t.Status != "done";
+        private bool IsOverdue(TaskItem t) => t.DueAt is not null && t.DueAt.Value < DateTime.UtcNow && t.Status != "done";
 
         private string PriorityBadge(string p) => p switch
         {
@@ -317,10 +339,10 @@ namespace MauiApp1.Components.Pages
 
         private string FormatAge(DateTime createdAt)
         {
-            var span = DateTime.Now - createdAt;
+            var span = DateTime.UtcNow - createdAt;
             if (span.TotalDays >= 1) return $"{(int)span.TotalDays}d {span.Hours}h";
             if (span.TotalHours >= 1) return $"{(int)span.TotalHours}h {span.Minutes}m";
-            return $"{span.Minutes}m";
+            return $"{Math.Max(span.Minutes, 0)}m";
         }
 
         private string CategoryBadge(string c) => c switch
@@ -334,25 +356,25 @@ namespace MauiApp1.Components.Pages
             _ => "bg-secondary-lt"
         };
 
-        private void AssignToMe(Guid id)
+        private async Task AssignToMe(Guid id)
         {
-            var t = Tasks.FirstOrDefault(x => x.Id == id);
+            var t = Tasks.FirstOrDefault(x => x.TaskId == id);
             if (t is null) return;
 
             t.Owner = currentUser;
 
-            // Nice default: if unassigned tasks were in backlog, push to inprogress when claimed
             if (t.Status == "backlog")
+            {
                 t.Status = "inprogress";
+            }
 
-            StateHasChanged();
+            await TaskService.UpdateTaskAsync(t, currentUser);
+            await ReloadTasksAsync();
         }
 
         private void AssignDraftToMe()
         {
             draft.Owner = currentUser;
-
-            // if draft was unassigned and status backlog, suggest in progress
             if (draft.Status == "backlog")
                 draft.Status = "inprogress";
         }
@@ -370,70 +392,34 @@ namespace MauiApp1.Components.Pages
             return parts.Count == 0 ? "No active filters" : string.Join(" • ", parts);
         }
 
-        //private async Task AddImages()
-        //{
-        //    try
-        //    {
-        //        var picked = await ImageSvc.PickAndSaveImagesAsync();
-        //        foreach (var p in picked)
-        //            draft.Images.Add(p);
-
-        //        StateHasChanged();
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        // Don’t let picker failure crash the app
-        //        Console.WriteLine("Pick image failed: " + ex);
-        //    }
-        //}
-
-        //private void RemoveImage(TaskImageAttachment img)
-        //{
-        //    draft.Images.Remove(img);
-
-        //    // Optional: also delete from disk
-        //    try
-        //    {
-        //        if (!string.IsNullOrWhiteSpace(img.FilePath) && File.Exists(img.FilePath))
-        //            File.Delete(img.FilePath);
-        //    }
-        //    catch { /* ignore */ }
-        //}
-
-        private DotNetObjectReference<TaskBoard>? _dotnetRef;
-
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
             if (firstRender)
+            {
                 _dotnetRef = DotNetObjectReference.Create(this);
+            }
 
-            // Bind paste handler when modal opens and textarea exists
             if (showModal && !_notesPasteBound)
             {
                 await JS.InvokeVoidAsync("taskboardPaste.initForElement", "tb-notes", _dotnetRef);
                 _notesPasteBound = true;
             }
 
-            // Reset when modal closes so next open binds again
             if (!showModal && _notesPasteBound)
+            {
                 _notesPasteBound = false;
+            }
         }
-
 
         [JSInvokable]
         public async Task OnPastedImage(string dataUrl, string mime)
         {
             if (!showModal) return;
 
-            // Save to disk (your existing flow)
             var saved = await SaveDataUrlToFileAsync(dataUrl, mime);
-
-            // IMPORTANT: keep preview for UI rendering in WebView
             saved.PreviewDataUrl = dataUrl;
-
             draft.Attachments.Add(saved);
 
-            // Optional: also insert a readable marker line in notes
             var marker = $"[Image: {saved.FileName}]";
             draft.Notes = string.IsNullOrWhiteSpace(draft.Notes)
                 ? marker
@@ -442,13 +428,10 @@ namespace MauiApp1.Components.Pages
             StateHasChanged();
         }
 
-
-        private async Task<TaskAttachment> SaveDataUrlToFileAsync(string dataUrl, string mime)
+        private static async Task<TaskAttachment> SaveDataUrlToFileAsync(string dataUrl, string mime)
         {
-            // dataUrl: "data:image/png;base64,AAAA..."
             var comma = dataUrl.IndexOf(',');
             var b64 = (comma >= 0) ? dataUrl[(comma + 1)..] : dataUrl;
-
             var bytes = Convert.FromBase64String(b64);
 
             var ext = mime switch
@@ -462,18 +445,19 @@ namespace MauiApp1.Components.Pages
             var dir = Path.Combine(FileSystem.AppDataDirectory, "task-attachments");
             Directory.CreateDirectory(dir);
 
-            var savedName = $"paste_{DateTime.Now:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}{ext}";
+            var savedName = $"paste_{DateTime.UtcNow:yyyyMMdd_HHmmss}_{Guid.NewGuid():N}{ext}";
             var savedPath = Path.Combine(dir, savedName);
 
             await File.WriteAllBytesAsync(savedPath, bytes);
 
             return new TaskAttachment
             {
-                Id = Guid.NewGuid(),
+                AttachmentId = Guid.NewGuid(),
                 FileName = savedName,
-                FilePath = savedPath,
+                StoragePath = savedPath,
                 ContentType = mime,
-                SizeBytes = bytes.LongLength
+                SizeBytes = bytes.LongLength,
+                CreatedAt = DateTime.UtcNow
             };
         }
 
@@ -481,22 +465,32 @@ namespace MauiApp1.Components.Pages
         {
             var items = await AttachSvc.PickAndSaveAttachmentsAsync();
             foreach (var a in items)
+            {
                 draft.Attachments.Add(a);
+            }
 
             StateHasChanged();
         }
 
         private void RemoveAttachment(Guid id)
         {
-            var a = draft.Attachments.FirstOrDefault(x => x.Id == id);
+            var a = draft.Attachments.FirstOrDefault(x => x.AttachmentId == id);
             if (a is null) return;
 
             draft.Attachments.Remove(a);
 
-            // Optional: delete file copy
-            try { if (File.Exists(a.FilePath)) File.Delete(a.FilePath); } catch { }
+            try
+            {
+                if (File.Exists(a.StoragePath))
+                {
+                    File.Delete(a.StoragePath);
+                }
+            }
+            catch
+            {
+                // Best effort cleanup for local files.
+            }
         }
-
 
         private static string FormatBytes(long bytes)
         {
@@ -505,8 +499,6 @@ namespace MauiApp1.Components.Pages
             if (bytes < 1024 * 1024 * 1024) return $"{bytes / 1024.0 / 1024.0:0.0} MB";
             return $"{bytes / 1024.0 / 1024.0 / 1024.0:0.0} GB";
         }
-
-        
 
         private void OpenImageViewer(string src, string? title = null)
         {
@@ -522,33 +514,22 @@ namespace MauiApp1.Components.Pages
             viewerTitle = null;
         }
 
-
+        private static TaskAttachment CloneAttachment(TaskAttachment source)
+        {
+            return new TaskAttachment
+            {
+                AttachmentId = source.AttachmentId,
+                TaskId = source.TaskId,
+                FileName = source.FileName,
+                StoragePath = source.StoragePath,
+                ContentType = source.ContentType,
+                SizeBytes = source.SizeBytes,
+                CreatedAt = source.CreatedAt,
+                PreviewDataUrl = source.PreviewDataUrl
+            };
+        }
 
         private sealed record KanbanColumn(string Key, string Title, string Color);
-
-        private sealed class TaskCard
-        {
-            public Guid Id { get; set; }
-            public string Title { get; set; } = "";
-            public string Type { get; set; } = "";
-            public string Category { get; set; } = "MES";
-            public string Priority { get; set; } = "P2";
-            public int PriorityRank => Priority switch { "P0" => 0, "P1" => 1, "P2" => 2, "P3" => 3, _ => 9 };
-            public string Owner { get; set; } = "";
-            public string Team { get; set; } = "MES";
-            public string Shift { get; set; } = "Day";
-            public string ToolId { get; set; } = "";
-            public string LotId { get; set; } = "";
-            public string Status { get; set; } = "backlog";
-            public DateTime CreatedAt { get; set; }
-            public DateTime? DueAt { get; set; }
-            public string Notes { get; set; } = "";
-            public bool IsUnassigned => string.IsNullOrWhiteSpace(Owner);
-            //public List<TaskImageAttachment> Images { get; set; } = new();
-            public List<TaskAttachment> Attachments { get; set; } = new();
-
-
-        }
 
         private sealed class TaskDraft
         {
@@ -564,26 +545,7 @@ namespace MauiApp1.Components.Pages
             public string Notes { get; set; } = "";
             public string Status { get; set; } = "backlog";
             public DateTime? DueAt { get; set; }
-            //public List<TaskImageAttachment> Images { get; set; } = new();
             public List<TaskAttachment> Attachments { get; set; } = new();
-
-
         }
-
-
-
-        //public sealed class TaskImageAttachment
-        //{
-        //    public string FilePath { get; set; } = "";    // saved file path (AppDataDirectory)
-        //    public string? PreviewDataUrl { get; set; } = ""; // base64 preview for WebView
-        //    public string FileName { get; set; } = "";
-        //}
-
-        
-
-       
-
     }
-
-    
 }

@@ -1,0 +1,54 @@
+﻿@using MauiApp1.Models
+
+<div class="card mt-2">
+    <div class="card-header d-flex align-items-center gap-2">
+        <i class="ti ti-history"></i>
+        <span class="fw-semibold">Activity Timeline</span>
+    </div>
+    <div class="card-body">
+        @if (Items is null || Items.Count == 0)
+        {
+            <div class="text-secondary small">No activity yet.</div>
+        }
+        else
+        {
+            <div class="d-flex flex-column gap-2">
+                @foreach (var item in Items)
+                {
+                    <div class="small">
+                        <span class="text-secondary">[@item.CreatedAt.ToLocalTime().ToString("HH:mm")]</span>
+                        <span class="fw-semibold ms-1">@DisplayUser(item.User)</span>
+                        <span class="ms-1">@Describe(item)</span>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public IReadOnlyList<TaskActivityLog> Items { get; set; } = Array.Empty<TaskActivityLog>();
+
+    private static string DisplayUser(string? user)
+    {
+        return string.IsNullOrWhiteSpace(user) ? "System" : user;
+    }
+
+    private static string Describe(TaskActivityLog item)
+    {
+        return item.ActionType switch
+        {
+            "TaskCreated" => "created task",
+            "StatusChanged" => $"changed status from '{item.OldValue}' to '{item.NewValue}'",
+            "OwnerChanged" => string.IsNullOrWhiteSpace(item.OldValue)
+                ? $"assigned owner to '{item.NewValue}'"
+                : $"changed owner from '{item.OldValue}' to '{item.NewValue}'",
+            "AttachmentAdded" => $"attached '{item.NewValue}'",
+            "NoteAdded" => "added a note",
+            "TaskUpdated" => "updated task details",
+            _ => item.ActionType
+        };
+    }
+}
+

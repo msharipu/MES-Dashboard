@@ -95,11 +95,19 @@
     <ItemGroup>
       <Compile Remove="Class\MESOracleService.cs" />
       <Compile Remove="Class\MesToolService.cs" />
+      <Compile Remove="MES.SyncApi\**\*.cs" />
+      <Compile Remove="MES.SyncApi.Tests\**\*.cs" />
     </ItemGroup>
 
     <ItemGroup>
       <Content Remove="Components\Pages\ToolUtilization.razor" />
       <Content Remove="wwwroot\css\ToolUtilization.css" />
+      <Content Remove="MES.SyncApi\**\*" />
+      <Content Remove="MES.SyncApi.Tests\**\*" />
+      <EmbeddedResource Remove="MES.SyncApi\**\*" />
+      <EmbeddedResource Remove="MES.SyncApi.Tests\**\*" />
+      <None Remove="MES.SyncApi\**\*" />
+      <None Remove="MES.SyncApi.Tests\**\*" />
     </ItemGroup>
 
     <ItemGroup>
@@ -113,6 +121,7 @@
         <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
         <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="9.0.0" />
         <PackageReference Include="Oracle.ManagedDataAccess.Core" Version="23.9.1" />
+        <PackageReference Include="sqlite-net-pcl" Version="1.9.172" />
     </ItemGroup>
 
     <ItemGroup>

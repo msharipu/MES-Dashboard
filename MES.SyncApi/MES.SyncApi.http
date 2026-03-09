@@ -1,0 +1,6 @@
+@MES.SyncApi_HostAddress = http://localhost:5117
+
+GET {{MES.SyncApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

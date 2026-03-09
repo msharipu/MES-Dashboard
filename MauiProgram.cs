@@ -1,10 +1,9 @@
 ﻿using MemoryToolkit.Maui;
 using Microsoft.Extensions.Configuration;
-//using Microsoft.Extensions.Configuration.EnvironmentVariables;
 using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.Logging;
-using static MauiApp1.Components.Pages.TaskBoard;
-
+using MauiApp1.Repositories;
+using MauiApp1.Services;
 
 namespace MauiApp1
 {
@@ -13,7 +12,6 @@ namespace MauiApp1
         public static MauiApp CreateMauiApp()
         {
             var builder = MauiApp.CreateBuilder();
-            //.SetBasePath(FileSystem.AppDataDirectory)
 
             var config = new ConfigurationBuilder()
                         .SetBasePath(AppContext.BaseDirectory)
@@ -30,12 +28,10 @@ namespace MauiApp1
 
             builder.Configuration.AddConfiguration(config);
 
-            // Register service with conn string from config
-            //string dataSource = config.GetConnectionString("MesOracleDb");
-            //string username = Environment.GetEnvironmentVariable("MES_ORACLE_USER");
-            //string password = Environment.GetEnvironmentVariable("MES_ORACLE_PASS");
+            var syncOptions = new SyncFeatureOptions();
+            builder.Configuration.GetSection("Sync").Bind(syncOptions);
+            builder.Services.AddSingleton(syncOptions);
 
-            //string connStr = $"User Id={username};Password={password};{dataSource}";
             var configJson = builder.Configuration;
             string dataSource = configJson.GetConnectionString("MesOracleDb");
             string username = configJson.GetConnectionString("MesOracleUser");
@@ -43,19 +39,25 @@ namespace MauiApp1
 
             string connStr = $"User Id={username};Password={password};{dataSource}";
 
-            //#if DEBUG
-            //            builder.Services.AddSingleton<IMesRepository, MockMesRepository>();
-            //#else
             builder.Services.AddSingleton<IMesRepository>(sp => new OracleMesRepository(connStr));
-            //#endif
 
             builder.Services.AddSingleton<WipService>();
             builder.Services.AddSingleton<ToolService>();
             builder.Services.AddSingleton<CeisLogService>();
             builder.Services.AddSingleton<CeisMsgLogService>();
-            //builder.Services.AddSingleton<IImageAttachmentService, ImageAttachmentService>();
             builder.Services.AddSingleton<IAttachmentPickerService, AttachmentPickerService>();
 
+            builder.Services.AddSingleton<DatabaseService>();
+            builder.Services.AddSingleton<ITaskRepository, TaskRepository>();
+            builder.Services.AddSingleton<TaskActivityService>();
+            builder.Services.AddSingleton<TaskService>();
+            builder.Services.AddSingleton<IOutboxService, OutboxService>();
+            builder.Services.AddSingleton<IConflictInboxService, ConflictInboxService>();
+            builder.Services.AddSingleton<ISyncTelemetryService, SyncTelemetryService>();
+            builder.Services.AddSingleton<SyncResilienceService>();
+            builder.Services.AddSingleton<ISyncApiClient, SyncApiClient>();
+            builder.Services.AddSingleton<IAttachmentSyncService, AttachmentSyncService>();
+            builder.Services.AddSingleton<ISyncOrchestrator, SyncOrchestrator>();
 
             builder.Services.AddMauiBlazorWebView();
 
@@ -63,16 +65,17 @@ namespace MauiApp1
             builder.Services.AddBlazorWebViewDeveloperTools();
             builder.Logging.AddDebug();
 
-            // Ensure UseLeakDetection is called after logging has been configured!
             builder.UseLeakDetection(collectionTarget =>
             {
-                // This callback will run any time a leak is detected.
-                Application.Current?.Windows[0].Page.DisplayAlert("💦Leak Detected💦",
-                    $"❗🧟❗{collectionTarget.Name} is a zombie!", "OK");
+                Application.Current?.Windows[0].Page.DisplayAlert("Leak Detected",
+                    $"{collectionTarget.Name} is a zombie!", "OK");
             });
 #endif
 
-            return builder.Build();
+            var app = builder.Build();
+            app.Services.GetRequiredService<DatabaseService>().InitializeAsync().GetAwaiter().GetResult();
+            return app;
         }
     }
 }
+

@@ -1,15 +1,24 @@
-﻿namespace MauiApp1
+﻿using MauiApp1.Services;
+
+namespace MauiApp1
 {
     public partial class App : Application
     {
-        public App()
+        private readonly ISyncOrchestrator _syncOrchestrator;
+
+        public App(ISyncOrchestrator syncOrchestrator)
         {
+            _syncOrchestrator = syncOrchestrator;
             InitializeComponent();
+
+            _ = _syncOrchestrator.StartAsync();
         }
 
         protected override Window CreateWindow(IActivationState? activationState)
         {
-            return new Window(new MainPage()) { Title = "MauiApp1" };
+            var window = new Window(new MainPage()) { Title = "MauiApp1" };
+            window.Resumed += (_, _) => _ = _syncOrchestrator.TriggerManualSyncAsync();
+            return window;
         }
     }
 }
