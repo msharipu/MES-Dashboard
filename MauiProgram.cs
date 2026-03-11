@@ -1,8 +1,10 @@
-﻿using MemoryToolkit.Maui;
+using MemoryToolkit.Maui;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.Logging;
-using MauiApp1.Repositories;
+using MES.Dashboard.Infrastructure.DependencyInjection;
+using MES.Dashboard.Infrastructure.Persistence;
+using MauiApp1.PlatformServices;
 using MauiApp1.Services;
 
 namespace MauiApp1
@@ -28,10 +30,6 @@ namespace MauiApp1
 
             builder.Configuration.AddConfiguration(config);
 
-            var syncOptions = new SyncFeatureOptions();
-            builder.Configuration.GetSection("Sync").Bind(syncOptions);
-            builder.Services.AddSingleton(syncOptions);
-
             var configJson = builder.Configuration;
             string dataSource = configJson.GetConnectionString("MesOracleDb");
             string username = configJson.GetConnectionString("MesOracleUser");
@@ -46,17 +44,10 @@ namespace MauiApp1
             builder.Services.AddSingleton<CeisLogService>();
             builder.Services.AddSingleton<CeisMsgLogService>();
             builder.Services.AddSingleton<IAttachmentPickerService, AttachmentPickerService>();
-
-            builder.Services.AddSingleton<DatabaseService>();
-            builder.Services.AddSingleton<ITaskRepository, TaskRepository>();
+            builder.Services.AddSingleton<IAppDataPathProvider, MauiAppDataPathProvider>();
+            builder.Services.AddDashboardInfrastructure(builder.Configuration);
             builder.Services.AddSingleton<TaskActivityService>();
             builder.Services.AddSingleton<TaskService>();
-            builder.Services.AddSingleton<IOutboxService, OutboxService>();
-            builder.Services.AddSingleton<IConflictInboxService, ConflictInboxService>();
-            builder.Services.AddSingleton<ISyncTelemetryService, SyncTelemetryService>();
-            builder.Services.AddSingleton<SyncResilienceService>();
-            builder.Services.AddSingleton<ISyncApiClient, SyncApiClient>();
-            builder.Services.AddSingleton<IAttachmentSyncService, AttachmentSyncService>();
             builder.Services.AddSingleton<ISyncOrchestrator, SyncOrchestrator>();
 
             builder.Services.AddMauiBlazorWebView();
@@ -72,10 +63,10 @@ namespace MauiApp1
             });
 #endif
 
-            var app = builder.Build();
-            app.Services.GetRequiredService<DatabaseService>().InitializeAsync().GetAwaiter().GetResult();
-            return app;
+            //var app = builder.Build();
+            //app.Services.GetRequiredService<DatabaseService>().InitializeAsync().GetAwaiter().GetResult();
+            //return app;
+            return builder.Build();
         }
     }
 }
-

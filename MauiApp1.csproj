@@ -95,6 +95,11 @@
     <ItemGroup>
       <Compile Remove="Class\MESOracleService.cs" />
       <Compile Remove="Class\MesToolService.cs" />
+      <Compile Remove="MES.Dashboard.Domain\**\*.cs" />
+      <Compile Remove="MES.Dashboard.Application\**\*.cs" />
+      <Compile Remove="MES.Dashboard.Infrastructure\**\*.cs" />
+      <Compile Remove="MES.Dashboard.Application.Tests\**\*.cs" />
+      <Compile Remove="MES.Dashboard.Infrastructure.Tests\**\*.cs" />
       <Compile Remove="MES.SyncApi\**\*.cs" />
       <Compile Remove="MES.SyncApi.Tests\**\*.cs" />
     </ItemGroup>
@@ -102,12 +107,32 @@
     <ItemGroup>
       <Content Remove="Components\Pages\ToolUtilization.razor" />
       <Content Remove="wwwroot\css\ToolUtilization.css" />
+      <Content Remove="MES.Dashboard.Domain\**\*" />
+      <Content Remove="MES.Dashboard.Application\**\*" />
+      <Content Remove="MES.Dashboard.Infrastructure\**\*" />
+      <Content Remove="MES.Dashboard.Application.Tests\**\*" />
+      <Content Remove="MES.Dashboard.Infrastructure.Tests\**\*" />
       <Content Remove="MES.SyncApi\**\*" />
       <Content Remove="MES.SyncApi.Tests\**\*" />
+      <EmbeddedResource Remove="MES.Dashboard.Domain\**\*" />
+      <EmbeddedResource Remove="MES.Dashboard.Application\**\*" />
+      <EmbeddedResource Remove="MES.Dashboard.Infrastructure\**\*" />
+      <EmbeddedResource Remove="MES.Dashboard.Application.Tests\**\*" />
+      <EmbeddedResource Remove="MES.Dashboard.Infrastructure.Tests\**\*" />
       <EmbeddedResource Remove="MES.SyncApi\**\*" />
       <EmbeddedResource Remove="MES.SyncApi.Tests\**\*" />
+      <None Remove="MES.Dashboard.Domain\**\*" />
+      <None Remove="MES.Dashboard.Application\**\*" />
+      <None Remove="MES.Dashboard.Infrastructure\**\*" />
+      <None Remove="MES.Dashboard.Application.Tests\**\*" />
+      <None Remove="MES.Dashboard.Infrastructure.Tests\**\*" />
       <None Remove="MES.SyncApi\**\*" />
       <None Remove="MES.SyncApi.Tests\**\*" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="MES.Dashboard.Application\MES.Dashboard.Application.csproj" />
+      <ProjectReference Include="MES.Dashboard.Infrastructure\MES.Dashboard.Infrastructure.csproj" />
     </ItemGroup>
 
     <ItemGroup>
@@ -125,6 +150,7 @@
     </ItemGroup>
 
     <ItemGroup>
+      <Folder Include="docs\database\" />
       <Folder Include="wwwroot\images\" />
     </ItemGroup>
 

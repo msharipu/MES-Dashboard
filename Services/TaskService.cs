@@ -1,6 +1,6 @@
-﻿using MauiApp1.Models;
-using MauiApp1.Repositories;
 using MauiApp1;
+using MauiApp1.Mappers;
+using MauiApp1.Models;
 
 namespace MauiApp1.Services;
 
@@ -12,12 +12,14 @@ public sealed class TaskService(
 {
     public async Task<IReadOnlyList<TaskItem>> GetAllTasksAsync()
     {
-        return await taskRepository.GetAllTasksAsync();
+        var tasks = await taskRepository.GetAllTasksAsync();
+        return tasks.Select(x => x.ToUiModel()).ToList();
     }
 
     public async Task<TaskItem?> GetTaskByIdAsync(Guid taskId)
     {
-        return await taskRepository.GetTaskByIdAsync(taskId);
+        var task = await taskRepository.GetTaskByIdAsync(taskId);
+        return task?.ToUiModel();
     }
 
     public async Task<TaskItem> CreateTaskAsync(TaskItem task, string actingUser)
@@ -33,18 +35,19 @@ public sealed class TaskService(
             attachment.CreatedAt = attachment.CreatedAt == default ? DateTime.UtcNow : attachment.CreatedAt;
         }
 
-        var outboxItem = outboxService.BuildTaskUpsert(task, "Create", actingUser);
-        await taskRepository.CreateTaskAsync(task, outboxItem);
+        var domainTask = task.ToDomainModel();
+        var outboxItem = outboxService.BuildTaskUpsert(domainTask, "Create", actingUser);
+        await taskRepository.CreateTaskAsync(domainTask, outboxItem);
         await activityService.LogTaskCreatedAsync(task.TaskId, actingUser);
 
         if (!string.IsNullOrWhiteSpace(task.Owner))
         {
-            await activityService.LogOwnerChangeAsync(task.TaskId, "", task.Owner, actingUser);
+            await activityService.LogOwnerChangeAsync(task.TaskId, string.Empty, task.Owner, actingUser);
         }
 
         if (!string.IsNullOrWhiteSpace(task.ShortRemark))
         {
-            await taskRepository.AddTaskNoteAsync(new TaskNote
+            await taskRepository.AddTaskNoteAsync(new MES.Dashboard.Domain.Tasks.TaskNote
             {
                 NoteId = Guid.NewGuid(),
                 TaskId = task.TaskId,
@@ -58,7 +61,7 @@ public sealed class TaskService(
         foreach (var attachment in task.Attachments)
         {
             await activityService.LogAttachmentAddedAsync(task.TaskId, attachment.FileName, actingUser);
-            await attachmentSyncService.QueueAttachmentUploadAsync(attachment);
+            await attachmentSyncService.QueueAttachmentUploadAsync(attachment.ToDomainModel());
         }
 
         return task;
@@ -72,7 +75,8 @@ public sealed class TaskService(
             throw new InvalidOperationException($"Task {updatedTask.TaskId} not found.");
         }
 
-        var existingAttachmentNames = existingTask.Attachments
+        var existingUiTask = existingTask.ToUiModel();
+        var existingAttachmentNames = existingUiTask.Attachments
             .Select(a => a.StoragePath)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var updatedAttachmentNames = updatedTask.Attachments
@@ -86,27 +90,28 @@ public sealed class TaskService(
             attachment.CreatedAt = attachment.CreatedAt == default ? DateTime.UtcNow : attachment.CreatedAt;
         }
 
-        var outboxItem = outboxService.BuildTaskUpsert(updatedTask, "Update", actingUser, existingTask);
-        await taskRepository.UpdateTaskAsync(updatedTask, outboxItem);
+        var domainUpdatedTask = updatedTask.ToDomainModel();
+        var outboxItem = outboxService.BuildTaskUpsert(domainUpdatedTask, "Update", actingUser, existingTask);
+        await taskRepository.UpdateTaskAsync(domainUpdatedTask, outboxItem);
 
-        if (!string.Equals(existingTask.Status, updatedTask.Status, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(existingUiTask.Status, updatedTask.Status, StringComparison.OrdinalIgnoreCase))
         {
-            await activityService.LogStatusChangeAsync(updatedTask.TaskId, existingTask.Status, updatedTask.Status, actingUser);
+            await activityService.LogStatusChangeAsync(updatedTask.TaskId, existingUiTask.Status, updatedTask.Status, actingUser);
         }
 
-        if (!string.Equals(existingTask.Owner, updatedTask.Owner, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(existingUiTask.Owner, updatedTask.Owner, StringComparison.OrdinalIgnoreCase))
         {
-            await activityService.LogOwnerChangeAsync(updatedTask.TaskId, existingTask.Owner, updatedTask.Owner, actingUser);
+            await activityService.LogOwnerChangeAsync(updatedTask.TaskId, existingUiTask.Owner, updatedTask.Owner, actingUser);
         }
 
-        var oldNote = existingTask.ShortRemark?.Trim() ?? string.Empty;
+        var oldNote = existingUiTask.ShortRemark?.Trim() ?? string.Empty;
         var newNote = updatedTask.ShortRemark?.Trim() ?? string.Empty;
         if (!string.Equals(oldNote, newNote, StringComparison.Ordinal))
         {
             await activityService.LogTaskUpdatedAsync(updatedTask.TaskId, oldNote, newNote, actingUser);
             if (!string.IsNullOrWhiteSpace(newNote))
             {
-                await taskRepository.AddTaskNoteAsync(new TaskNote
+                await taskRepository.AddTaskNoteAsync(new MES.Dashboard.Domain.Tasks.TaskNote
                 {
                     NoteId = Guid.NewGuid(),
                     TaskId = updatedTask.TaskId,
@@ -124,11 +129,11 @@ public sealed class TaskService(
             if (!existingAttachmentNames.Contains(attachment.StoragePath))
             {
                 await activityService.LogAttachmentAddedAsync(updatedTask.TaskId, attachment.FileName, actingUser);
-                await attachmentSyncService.QueueAttachmentUploadAsync(attachment);
+                await attachmentSyncService.QueueAttachmentUploadAsync(attachment.ToDomainModel());
             }
         }
 
-        foreach (var removedAttachment in existingTask.Attachments.Where(a => !updatedAttachmentNames.Contains(a.StoragePath)))
+        foreach (var removedAttachment in existingUiTask.Attachments.Where(a => !updatedAttachmentNames.Contains(a.StoragePath)))
         {
             if (!string.IsNullOrWhiteSpace(removedAttachment.StoragePath) && File.Exists(removedAttachment.StoragePath))
             {

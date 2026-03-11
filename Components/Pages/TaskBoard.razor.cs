@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using MauiApp1;
 using MauiApp1.Models;
@@ -27,7 +27,7 @@ namespace MauiApp1.Components.Pages
         private bool _notesPasteBound;
         private readonly List<TaskItem> Tasks = new();
         private IReadOnlyList<TaskActivityLog> taskActivity = Array.Empty<TaskActivityLog>();
-        private IReadOnlyList<ConflictInboxItem> openConflicts = Array.Empty<ConflictInboxItem>();
+        private IReadOnlyList<ConflictInboxEntry> openConflicts = Array.Empty<ConflictInboxEntry>();
 
         private string search = "";
         private string owner = "";
@@ -138,7 +138,7 @@ namespace MauiApp1.Components.Pages
             }
         }
 
-        private string GetConflictSummary(ConflictInboxItem conflict)
+        private string GetConflictSummary(ConflictInboxEntry conflict)
         {
             var fields = ParseConflictFields(conflict);
             return fields.Count == 0
@@ -159,7 +159,7 @@ namespace MauiApp1.Components.Pages
             await ReloadTasksAsync();
         }
 
-        private static IReadOnlyList<string> ParseConflictFields(ConflictInboxItem conflict)
+        private static IReadOnlyList<string> ParseConflictFields(ConflictInboxEntry conflict)
         {
             if (string.IsNullOrWhiteSpace(conflict.ConflictFieldsJson))
             {
@@ -389,7 +389,7 @@ namespace MauiApp1.Components.Pages
             if (!string.IsNullOrWhiteSpace(type)) parts.Add($"Type: {type}");
             if (onlyOverdue) parts.Add("Overdue only");
 
-            return parts.Count == 0 ? "No active filters" : string.Join(" • ", parts);
+            return parts.Count == 0 ? "No active filters" : string.Join(" � ", parts);
         }
 
         protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -549,3 +549,5 @@ namespace MauiApp1.Components.Pages
         }
     }
 }
+
+

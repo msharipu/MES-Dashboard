@@ -1,5 +1,5 @@
-﻿using MauiApp1.Models;
-using MauiApp1.Repositories;
+using MauiApp1.Mappers;
+using MauiApp1.Models;
 
 namespace MauiApp1.Services;
 
@@ -25,12 +25,13 @@ public sealed class TaskActivityService(ITaskRepository taskRepository)
 
     public async Task<IReadOnlyList<TaskActivityLog>> GetTaskActivityAsync(Guid taskId)
     {
-        return await taskRepository.GetTaskActivityAsync(taskId);
+        var activity = await taskRepository.GetTaskActivityAsync(taskId);
+        return activity.Select(x => x.ToUiModel()).ToList();
     }
 
     private async Task LogAsync(Guid taskId, string actionType, string oldValue, string newValue, string user)
     {
-        var item = new TaskActivityLog
+        var item = new MES.Dashboard.Domain.Tasks.TaskActivityLog
         {
             ActivityId = Guid.NewGuid(),
             TaskId = taskId,
@@ -44,4 +45,3 @@ public sealed class TaskActivityService(ITaskRepository taskRepository)
         await taskRepository.AddActivityAsync(item);
     }
 }
-

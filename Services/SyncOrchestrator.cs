@@ -1,7 +1,8 @@
 using System.Diagnostics;
 using System.Text.Json;
 using MauiApp1;
-using MauiApp1.Models;
+using MES.Dashboard.Application.Tasks.Contracts;
+using MES.Dashboard.Infrastructure.Persistence.Models;
 using Microsoft.Extensions.Logging;
 
 namespace MauiApp1.Services;
@@ -165,7 +166,7 @@ public sealed class SyncOrchestrator(
                     continue;
                 }
 
-                await conflictInboxService.StoreConflictAsync(new ConflictInboxItem
+                await conflictInboxService.StoreConflictAsync(new ConflictInboxEntry
                 {
                     ConflictId = Guid.NewGuid(),
                     TaskId = result.TaskId,
@@ -524,6 +525,3 @@ public sealed class SyncOrchestrator(
         _runGate.Dispose();
     }
 }
-
-
-
