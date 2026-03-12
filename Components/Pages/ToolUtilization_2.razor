@@ -1,5 +1,5 @@
-﻿@page "/tool-utilization"
-@inject ToolService ToolService
+@page "/tool-utilization"
+@inject IToolQueryService ToolService
 @using MauiApp1.Components
 @* 
 <div class="page-header mb-3">
@@ -190,7 +190,7 @@ else
 }
 
 @code {
-    List<MesTool> Tools = new();
+    List<MES.Dashboard.Application.Operations.Contracts.MesTool> Tools = new();
     string selectedResType = "";
     string selectedArea = "";
     string? loadError;
@@ -205,7 +205,7 @@ else
     IEnumerable<string> ResTypes => Tools.Select(t => t.ResType).Distinct().OrderBy(x => x);
     IEnumerable<string> Areas => Tools.Select(t => t.AreaId).Distinct().OrderBy(x => x);
 
-    IEnumerable<MesTool> FilteredTools =>
+    IEnumerable<MES.Dashboard.Application.Operations.Contracts.MesTool> FilteredTools =>
         Tools.Where(t =>
             // Tool search
             (string.IsNullOrWhiteSpace(toolSearch) ||
@@ -235,10 +235,10 @@ else
         isLoading = false;
     }
 
-    MesTool? selected;
+    MES.Dashboard.Application.Operations.Contracts.MesTool? selected;
     bool showDetails;
 
-    void HandleOpen(MesTool t) { selected = t; showDetails = true; }
+    void HandleOpen(MES.Dashboard.Application.Operations.Contracts.MesTool t) { selected = t; showDetails = true; }
     void Close() { showDetails = false; selected = null; }
 
     string FormatDate(string s)
@@ -248,12 +248,13 @@ else
         catch { return s; }
     }
 
-    bool IsProblemTool(MesTool t)
+    bool IsProblemTool(MES.Dashboard.Application.Operations.Contracts.MesTool t)
     {
         var m = (t.ResCtrlMode ?? "").ToUpperInvariant();
         return m is "OF" or "DOWN" or "ERROR";
     }
 
-    bool ToolHasPortState(MesTool t, string st) =>
+    bool ToolHasPortState(MES.Dashboard.Application.Operations.Contracts.MesTool t, string st) =>
         (t.Ports?.Any(p => string.Equals(p.TrsState, st, StringComparison.OrdinalIgnoreCase)) ?? false);
 }
+

@@ -1,5 +1,5 @@
-﻿@page "/ceis-msglogs"
-@inject CeisMsgLogService MsgLogService
+@page "/ceis-msglogs"
+@inject ICeisMsgLogQueryService MsgLogService
 
 <div class="page-header">
     <h2 class="page-title">CEIS Message Logs</h2>
@@ -110,8 +110,8 @@ else
 }
 
 @code {
-    private List<MauiApp1.CeisMsgLog> Logs = new();
-    private MauiApp1.CeisMsgLog? Selected;
+    private List<MES.Dashboard.Application.Operations.Contracts.CeisMsgLog> Logs = new();
+    private MES.Dashboard.Application.Operations.Contracts.CeisMsgLog? Selected;
     private string? searchTool;
     private string? searchService;
     private DateTime fromDate = DateTime.Now.AddHours(-8);
@@ -124,3 +124,4 @@ else
         Logs = await MsgLogService.GetLogsAsync(fromDate, toDate, searchTool, searchService);
     }
 }
+

@@ -3,7 +3,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Configuration.Json;
 using Microsoft.Extensions.Logging;
 using MES.Dashboard.Infrastructure.DependencyInjection;
-using MES.Dashboard.Infrastructure.Persistence;
 using MauiApp1.PlatformServices;
 using MauiApp1.Services;
 
@@ -30,25 +29,17 @@ namespace MauiApp1
 
             builder.Configuration.AddConfiguration(config);
 
-            var configJson = builder.Configuration;
-            string dataSource = configJson.GetConnectionString("MesOracleDb");
-            string username = configJson.GetConnectionString("MesOracleUser");
-            string password = configJson.GetConnectionString("MesOraclePassword");
-
-            string connStr = $"User Id={username};Password={password};{dataSource}";
-
-            builder.Services.AddSingleton<IMesRepository>(sp => new OracleMesRepository(connStr));
-
-            builder.Services.AddSingleton<WipService>();
-            builder.Services.AddSingleton<ToolService>();
-            builder.Services.AddSingleton<CeisLogService>();
-            builder.Services.AddSingleton<CeisMsgLogService>();
             builder.Services.AddSingleton<IAttachmentPickerService, AttachmentPickerService>();
             builder.Services.AddSingleton<IAppDataPathProvider, MauiAppDataPathProvider>();
+            builder.Services.AddSingleton<ISyncClientSecretProvider, SecureStorageSyncClientSecretProvider>();
             builder.Services.AddDashboardInfrastructure(builder.Configuration);
             builder.Services.AddSingleton<TaskActivityService>();
             builder.Services.AddSingleton<TaskService>();
             builder.Services.AddSingleton<ISyncOrchestrator, SyncOrchestrator>();
+            builder.Services.AddSingleton<StartupStateService>();
+            builder.Services.AddSingleton<ILocalInitializationService, LocalInitializationService>();
+            builder.Services.AddSingleton<ISyncBootstrapService, SyncBootstrapService>();
+            builder.Services.AddSingleton<AppStartupService>();
 
             builder.Services.AddMauiBlazorWebView();
 
@@ -64,7 +55,7 @@ namespace MauiApp1
 #endif
 
             //var app = builder.Build();
-            //app.Services.GetRequiredService<DatabaseService>().InitializeAsync().GetAwaiter().GetResult();
+            //app.Services.GetRequiredService<AppStartupService>().InitializeAsync().GetAwaiter().GetResult();
             //return app;
             return builder.Build();
         }

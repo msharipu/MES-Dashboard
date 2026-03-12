@@ -31,6 +31,10 @@ The best next move is stabilization and consolidation.
 ## Roadmap
 
 ## Phase A: Stabilize the Current Sync Core
+Status:
+- SQLite schema versioning and ordered local migrations are now implemented.
+- Sync orchestration has been decomposed into dedicated push, pull, cursor, and queue-metrics services.
+- Startup initialization is now split into local initialization and sync bootstrap services, triggered after the first MAUI window is created so shell rendering is not blocked.
 Objective:
 Make the existing offline-first task system easier to operate and safer to evolve.
 
@@ -57,6 +61,8 @@ Definition of done:
 - failed sync items are diagnosable and recoverable
 
 ## Phase B: Add Diagnostics and Operational Visibility
+Status:
+- A client diagnostics page is now implemented for queue depth, last run status, circuit state, and last error visibility.
 Objective:
 Make sync behavior visible to users and support staff.
 
@@ -110,12 +116,17 @@ Definition of done:
 Objective:
 Remove the current architecture split where task collaboration is layered but other dashboard modules are still less structured.
 
+Status:
+- Application-layer contracts now exist for Oracle-backed tool, WIP, and CEIS dashboard modules.
+- Infrastructure now owns the Oracle repository and query-service implementations.
+- MAUI pages consume application-layer abstractions rather than direct MAUI-local Oracle services.
+
 Recommended work:
-1. define application-layer contracts for Oracle-backed modules
-2. move Oracle repository implementations behind the same application/infrastructure separation
-3. standardize DTO, mapper, and service patterns across dashboard features
+1. add focused unit/integration tests for Oracle service workflows where feasible
+2. standardize DTO, mapper, and query patterns across dashboard features
+3. remove remaining legacy MAUI-local Oracle service/model files once no longer referenced
 4. reduce direct dependency drift inside the MAUI project
-5. add unit/integration tests for Oracle service workflows where feasible
+5. decide whether Oracle dashboard contracts should move farther toward domain-style models or remain application contracts
 
 Why this phase matters:
 - the solution currently has uneven architecture maturity
@@ -124,16 +135,21 @@ Why this phase matters:
 Definition of done:
 - MAUI becomes a thinner host
 - business logic across task and operational modules follows one consistent pattern
+- Oracle-backed operational pages no longer depend on MAUI-local service implementations
 
 ## Phase E: Security Hardening
 Objective:
 Move from controlled internal auth assumptions to production-grade service security.
 
+Status:
+- The sync API now validates JWT bearer tokens and applies a shared scope-based authorization policy to sync, attachment, and operations endpoints.
+- The MAUI client now acquires bearer tokens through a dedicated access-token provider and reads the client secret from SecureStorage with configuration fallback for development.
+
 Recommended work:
-1. replace API-key auth with token-based authentication aligned to enterprise identity
+1. integrate the bearer-token flow with the target enterprise identity provider
 2. introduce authorization rules for sync operations if role separation is required
-3. protect attachment endpoints with stronger access control and auditability
-4. review secure storage of client auth material on device
+3. add claims-to-role/plant mapping if attachment access needs finer-grained authorization
+4. remove any development-only fallback token settings from production deployment paths
 5. review data retention and compliance requirements for local and synced attachments
 
 Why this phase matters:
@@ -147,6 +163,11 @@ Definition of done:
 ## Phase F: Expand Collaboration Features Deliberately
 Objective:
 Add features only after the platform is stable enough to support them well.
+
+Status:
+- The Task Board now includes role-based board presets for operator, engineer, lead, and personal queue workflows.
+- Task creation now supports workflow templates for common manufacturing scenarios.
+- Lead-facing board summary cards now expose workload, backlog aging, ownership, and average completion cycle-time signals.
 
 Candidate features:
 1. richer comments instead of only short remarks/notes
@@ -173,10 +194,10 @@ Definition of done:
 ### Next 60-90 Days
 1. improve conflict UX
 2. improve attachment status/progress UX
-3. standardize Oracle-backed modules behind application/infrastructure contracts
+3. add Oracle module test coverage and remove remaining legacy service leftovers
 
 ### After Stabilization
-1. upgrade authentication model
+1. finish identity-provider rollout and claims-based authorization
 2. expand collaboration features
 3. assess whether task collaboration should remain inside the dashboard or become a more independent service boundary
 
@@ -197,8 +218,13 @@ These are the main architectural decisions the team should make explicitly rathe
 5. What level of conflict resolution UX is required for production rollout across multiple teams or shifts?
 
 ## Suggested Immediate Next Actions
-1. create a technical work item for SQLite and SQL Server migration/version governance
-2. create a refactor work item to decompose `SyncOrchestrator`
-3. create a UI work item for sync diagnostics and conflict detail view
+1. create a technical work item for SQL Server migration/version governance
+2. add focused tests for the extracted sync processors
+3. add focused tests for the Oracle-backed query services
 4. review current API security assumptions with the deployment/security owner
-5. define a migration plan for the Oracle-backed modules into the layered structure
+5. remove or archive remaining legacy Oracle service/model files in `MauiApp1`
+
+
+
+
+

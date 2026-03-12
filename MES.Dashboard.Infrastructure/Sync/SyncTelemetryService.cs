@@ -42,7 +42,7 @@ public sealed class SyncTelemetryService : ISyncTelemetryService, IDisposable
         _snapshot.OpenConflictCount = openConflicts;
     }
 
-    public void RecordRun(TimeSpan duration, bool success)
+    public void RecordRun(TimeSpan duration, bool success, string? errorSummary = null)
     {
         _syncRuns.Add(1);
         _runLatencyMs.Record(duration.TotalMilliseconds);
@@ -54,12 +54,16 @@ public sealed class SyncTelemetryService : ISyncTelemetryService, IDisposable
         {
             Interlocked.Increment(ref _successfulRuns);
             _snapshot.SuccessfulRuns = _successfulRuns;
+            _snapshot.LastSuccessfulRunUtc = DateTime.UtcNow;
+            _snapshot.LastErrorSummary = null;
             return;
         }
 
         _syncFailures.Add(1);
         Interlocked.Increment(ref _failedRuns);
         _snapshot.FailedRuns = _failedRuns;
+        _snapshot.LastFailedRunUtc = DateTime.UtcNow;
+        _snapshot.LastErrorSummary = errorSummary;
     }
 
     public void RecordHttpLatency(string operationName, TimeSpan latency, bool success)
@@ -110,7 +114,10 @@ public sealed class SyncTelemetryService : ISyncTelemetryService, IDisposable
             CircuitOpen = _snapshot.CircuitOpen,
             CircuitOpenedUntilUtc = _snapshot.CircuitOpenedUntilUtc,
             LastRunDurationMs = _snapshot.LastRunDurationMs,
-            LastHttpLatencyMs = _snapshot.LastHttpLatencyMs
+            LastHttpLatencyMs = _snapshot.LastHttpLatencyMs,
+            LastSuccessfulRunUtc = _snapshot.LastSuccessfulRunUtc,
+            LastFailedRunUtc = _snapshot.LastFailedRunUtc,
+            LastErrorSummary = _snapshot.LastErrorSummary
         };
     }
 

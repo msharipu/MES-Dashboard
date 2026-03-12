@@ -19,6 +19,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MES.Dashboard.Application.T
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MES.Dashboard.Infrastructure.Tests", "MES.Dashboard.Infrastructure.Tests\MES.Dashboard.Infrastructure.Tests.csproj", "{2E853072-A2AC-485B-A339-1FA9CB95E76E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MauiApp1.Tests", "MauiApp1.Tests\MauiApp1.Tests.csproj", "{41B6C8B7-7F2D-47A6-87E1-590E60A2186B}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -126,6 +128,18 @@ Global
 		{2E853072-A2AC-485B-A339-1FA9CB95E76E}.Release|x64.Build.0 = Release|Any CPU
 		{2E853072-A2AC-485B-A339-1FA9CB95E76E}.Release|x86.ActiveCfg = Release|Any CPU
 		{2E853072-A2AC-485B-A339-1FA9CB95E76E}.Release|x86.Build.0 = Release|Any CPU
+		{41B6C8B7-7F2D-47A6-87E1-590E60A2186B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{41B6C8B7-7F2D-47A6-87E1-590E60A2186B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{41B6C8B7-7F2D-47A6-87E1-590E60A2186B}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{41B6C8B7-7F2D-47A6-87E1-590E60A2186B}.Debug|x64.Build.0 = Debug|Any CPU
+		{41B6C8B7-7F2D-47A6-87E1-590E60A2186B}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{41B6C8B7-7F2D-47A6-87E1-590E60A2186B}.Debug|x86.Build.0 = Debug|Any CPU
+		{41B6C8B7-7F2D-47A6-87E1-590E60A2186B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{41B6C8B7-7F2D-47A6-87E1-590E60A2186B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{41B6C8B7-7F2D-47A6-87E1-590E60A2186B}.Release|x64.ActiveCfg = Release|Any CPU
+		{41B6C8B7-7F2D-47A6-87E1-590E60A2186B}.Release|x64.Build.0 = Release|Any CPU
+		{41B6C8B7-7F2D-47A6-87E1-590E60A2186B}.Release|x86.ActiveCfg = Release|Any CPU
+		{41B6C8B7-7F2D-47A6-87E1-590E60A2186B}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

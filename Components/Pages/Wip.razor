@@ -1,5 +1,5 @@
-ï»¿@page "/wiptrack"
-@inject WipService WipService
+@page "/wiptrack"
+@inject IWipQueryService WipService
 
 <div class="page-header">
     <h2 class="page-title">Work In Process</h2>
@@ -144,15 +144,15 @@
 @if (TotalPages > 1)
 {
     <div class="mt-3 d-flex justify-content-between">
-        <button class="btn btn-secondary" @onclick="Prev" disabled="@(_page==1)">â€¹ Prev</button>
+        <button class="btn btn-secondary" @onclick="Prev" disabled="@(_page==1)">‹ Prev</button>
         <span>Page @_page / @TotalPages</span>
-        <button class="btn btn-secondary" @onclick="Next" disabled="@(_page==TotalPages)">Next â€º</button>
+        <button class="btn btn-secondary" @onclick="Next" disabled="@(_page==TotalPages)">Next ›</button>
     </div>
 }
 
 @code {
   // --- State ---
-  private List<WipRow> All = new();
+  private List<MES.Dashboard.Application.Operations.Contracts.WipRow> All = new();
   private string? error;
   private bool isLoading;
   private string selectedType = "";
@@ -226,7 +226,7 @@
               .Distinct().OrderBy(x => x).ToList();
   }
 
-  private IEnumerable<WipRow> Filtered =>
+  private IEnumerable<MES.Dashboard.Application.Operations.Contracts.WipRow> Filtered =>
     All.Where(x =>
       (string.IsNullOrWhiteSpace(selectedType)   || x.Type == selectedType) &&
       (string.IsNullOrWhiteSpace(selectedArea)   || x.Area == selectedArea) &&
@@ -238,7 +238,7 @@
       )
     );
 
-  private IEnumerable<WipRow> Paged => Filtered.Skip(( _page - 1) * pageSize).Take(pageSize);
+  private IEnumerable<MES.Dashboard.Application.Operations.Contracts.WipRow> Paged => Filtered.Skip(( _page - 1) * pageSize).Take(pageSize);
   private int TotalPages => Math.Max(1, (int)Math.Ceiling(Filtered.Count() / (double)pageSize));
 
    private string ChipClass(string? st) => (st ?? "").ToUpper() switch

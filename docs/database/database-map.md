@@ -40,7 +40,7 @@ MAUI Client
 
 | Feature | Database | Tables |
 |------|------|------|
-| Tool Utilization | Oracle | MRASRESDEF |
+| Tool Utilization | Oracle | MRASRESDEF,MRASPOTDEF |
 | Equipment Status | Oracle | MRASRESDEF |
 | WIP Tracking | Oracle | MWIPLOTSTS |
 | CEIS Logs | Oracle | CEIS event tables |
@@ -56,8 +56,8 @@ MAUI Client
 ## Oracle MES Database
 oracle-mes-overview.md
 oracle-mes/mrasresdef.md
+oracle-mes/mraspotdef.md
 oracle-mes/mwiplotsts.md
-oracle-mes/ceis-events.md
 
 
 These tables are **owned by the MES platform**.

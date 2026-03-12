@@ -194,4 +194,8 @@ public sealed class SyncTelemetrySnapshot
     public DateTime? CircuitOpenedUntilUtc { get; set; }
     public double LastRunDurationMs { get; set; }
     public double LastHttpLatencyMs { get; set; }
+    public DateTime? LastSuccessfulRunUtc { get; set; }
+    public DateTime? LastFailedRunUtc { get; set; }
+    public string? LastErrorSummary { get; set; }
 }
+

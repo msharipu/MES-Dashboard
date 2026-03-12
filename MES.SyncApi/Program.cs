@@ -1,31 +1,64 @@
-﻿using Asp.Versioning;
-using Asp.Versioning.ApiExplorer;
-using MES.SyncApi.Auth;
+using Asp.Versioning;
 using MES.SyncApi.Data;
 using MES.SyncApi.Options;
 using MES.SyncApi.Services;
-using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.Configure<ApiKeyAuthOptions>(builder.Configuration.GetSection(ApiKeyAuthOptions.SectionName));
 builder.Services.Configure<SyncApiOptions>(builder.Configuration.GetSection(SyncApiOptions.SectionName));
+builder.Services.Configure<JwtAuthOptions>(builder.Configuration.GetSection(JwtAuthOptions.SectionName));
 
 builder.Services.AddDbContext<SyncDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("SyncDb")));
 
-builder.Services.AddAuthentication(ApiKeyAuthenticationHandler.SchemeName)
-    .AddScheme<AuthenticationSchemeOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthenticationHandler.SchemeName, _ => { });
+var jwtAuthOptions = builder.Configuration.GetSection(JwtAuthOptions.SectionName).Get<JwtAuthOptions>() ?? new JwtAuthOptions();
 
-builder.Services.AddAuthorization(options =>
-{
-    options.AddPolicy("SyncPush", policy =>
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
     {
-        policy.AddAuthenticationSchemes(ApiKeyAuthenticationHandler.SchemeName);
-        policy.RequireAuthenticatedUser();
+        options.RequireHttpsMetadata = jwtAuthOptions.RequireHttpsMetadata;
+
+        if (!string.IsNullOrWhiteSpace(jwtAuthOptions.Authority))
+        {
+            options.Authority = jwtAuthOptions.Authority;
+        }
+
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateAudience = !string.IsNullOrWhiteSpace(jwtAuthOptions.Audience),
+            ValidAudience = string.IsNullOrWhiteSpace(jwtAuthOptions.Audience) ? null : jwtAuthOptions.Audience,
+            ValidateIssuer = !string.IsNullOrWhiteSpace(jwtAuthOptions.Issuer),
+            ValidIssuer = string.IsNullOrWhiteSpace(jwtAuthOptions.Issuer) ? null : jwtAuthOptions.Issuer,
+            ValidateIssuerSigningKey = !string.IsNullOrWhiteSpace(jwtAuthOptions.SigningKey),
+            IssuerSigningKey = string.IsNullOrWhiteSpace(jwtAuthOptions.SigningKey)
+                ? null
+                : new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtAuthOptions.SigningKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromMinutes(1)
+        };
     });
-});
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("SyncAccess", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+
+        if (!string.IsNullOrWhiteSpace(jwtAuthOptions.RequiredScope))
+        {
+            policy.RequireAssertion(context =>
+            {
+                var scopeValues = context.User.FindAll("scope")
+                    .Concat(context.User.FindAll("scp"))
+                    .SelectMany(claim => claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+
+                return scopeValues.Contains(jwtAuthOptions.RequiredScope, StringComparer.OrdinalIgnoreCase);
+            });
+        }
+    });
 
 builder.Services
     .AddApiVersioning(options =>

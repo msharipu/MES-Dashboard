@@ -128,6 +128,54 @@ WHERE FACTORY = :factory
 AND AREA_ID = :area
 AND DELETE_FLAG <> 'Y';
 
+# Query: Equiment and port status
+## Purpose
+Get equipment and its associated port status
+
+Used by:
+- Tool Utilization 
+
+### SQL
+SELECT
+  ras.RES_ID, ras.RES_DESC, ras.RES_TYPE,
+  ras.RES_GRP_1, ras.RES_GRP_2, ras.RES_GRP_3, ras.RES_GRP_4, ras.RES_GRP_5,
+  ras.RES_CMF_1, ras.RES_CMF_2, ras.RES_CMF_3, ras.RES_CMF_4, ras.RES_CMF_5,
+  ras.RES_CMF_6, ras.RES_CMF_7, ras.RES_CMF_8, ras.RES_CMF_9, ras.RES_CMF_10,
+  ras.RES_CMF_11, ras.RES_CMF_12, ras.RES_CMF_13, ras.RES_CMF_14, ras.RES_CMF_15,
+  ras.RES_CMF_16, ras.RES_CMF_17, ras.RES_CMF_18, ras.RES_CMF_19, ras.RES_CMF_20,
+  ras.AREA_ID, ras.SUB_AREA_ID, ras.PM_SCH_ENABLE_FLAG,
+  ras.CREATE_USER_ID   AS RAS_CREATE_USER_ID,
+  ras.CREATE_TIME      AS RAS_CREATE_TIME,
+  ras.UPDATE_USER_ID   AS RAS_UPDATE_USER_ID,
+  ras.UPDATE_TIME      AS RAS_UPDATE_TIME,
+  ras.RES_UP_DOWN_FLAG, ras.RES_PRI_STS,
+  ras.RES_STS_1, ras.RES_STS_2, ras.RES_STS_3, ras.RES_STS_4, ras.RES_STS_5,
+  ras.RES_STS_6, ras.RES_STS_7, ras.RES_STS_8, ras.RES_STS_9, ras.RES_STS_10,
+  ras.RES_CTRL_MODE, ras.RES_PROC_MODE, ras.LAST_RECIPE_ID, ras.PROC_COUNT,
+  ras.LAST_START_TIME, ras.LAST_END_TIME, ras.LAST_DOWN_TIME,
+  ras.LAST_EVENT_ID, ras.LAST_EVENT_TIME, ras.RES_SHORT_DESC,
+  port.PORT_ID,
+  port.PORT_SEQ,
+  port.PORT_DESC,
+  port.TRS_STATE,
+  port.ASC_STATE,
+  port.ASC_OBJ_ID,
+  port.ACC_STATE,
+  port.RSV_STATE,
+  port.RSV_OBJ_ID,
+  port.LOT_ID,
+  port.CRR_ID,
+  port.PORT_TYPE,
+  port.LAST_HIST_SEQ,
+  port.CREATE_USER_ID  AS PORT_CREATE_USER_ID,
+  port.CREATE_TIME     AS PORT_CREATE_TIME,
+  port.UPDATE_USER_ID  AS PORT_UPDATE_USER_ID,
+  port.UPDATE_TIME     AS PORT_UPDATE_TIME
+FROM MRASRESDEF ras
+LEFT JOIN MRASPOTDEF port
+  ON port.RES_ID = ras.RES_ID
+ORDER BY ras.RES_ID, port.PORT_SEQ
+
 ---
 
 # Lot Queries

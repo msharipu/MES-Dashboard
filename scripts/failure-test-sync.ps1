@@ -1,13 +1,16 @@
 param(
     [string]$BaseUrl = "https://localhost:7211",
-    [string]$ApiKey = "change-this-key"
+    [string]$AccessToken = ""
 )
 
-$headers = @{ "X-Api-Key" = $ApiKey }
+$headers = @{}
+if ($AccessToken) {
+    $headers["Authorization"] = "Bearer $AccessToken"
+}
 
-Write-Host "Testing bad API key"
+Write-Host "Testing bad bearer token"
 try {
-    Invoke-RestMethod -Method Get -Uri "$BaseUrl/health" -Headers @{ "X-Api-Key" = "bad-key" } -ErrorAction Stop
+    Invoke-RestMethod -Method Get -Uri "$BaseUrl/api/v1/ops/summary" -Headers @{ "Authorization" = "Bearer bad-token" } -ErrorAction Stop
 }
 catch {
     Write-Host $_.Exception.Message

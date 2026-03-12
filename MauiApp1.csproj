@@ -98,6 +98,7 @@
       <Compile Remove="MES.Dashboard.Domain\**\*.cs" />
       <Compile Remove="MES.Dashboard.Application\**\*.cs" />
       <Compile Remove="MES.Dashboard.Infrastructure\**\*.cs" />
+      <Compile Remove="MauiApp1.Tests\**\*.cs" />
       <Compile Remove="MES.Dashboard.Application.Tests\**\*.cs" />
       <Compile Remove="MES.Dashboard.Infrastructure.Tests\**\*.cs" />
       <Compile Remove="MES.SyncApi\**\*.cs" />
@@ -110,6 +111,7 @@
       <Content Remove="MES.Dashboard.Domain\**\*" />
       <Content Remove="MES.Dashboard.Application\**\*" />
       <Content Remove="MES.Dashboard.Infrastructure\**\*" />
+      <Content Remove="MauiApp1.Tests\**\*" />
       <Content Remove="MES.Dashboard.Application.Tests\**\*" />
       <Content Remove="MES.Dashboard.Infrastructure.Tests\**\*" />
       <Content Remove="MES.SyncApi\**\*" />
@@ -117,6 +119,7 @@
       <EmbeddedResource Remove="MES.Dashboard.Domain\**\*" />
       <EmbeddedResource Remove="MES.Dashboard.Application\**\*" />
       <EmbeddedResource Remove="MES.Dashboard.Infrastructure\**\*" />
+      <EmbeddedResource Remove="MauiApp1.Tests\**\*" />
       <EmbeddedResource Remove="MES.Dashboard.Application.Tests\**\*" />
       <EmbeddedResource Remove="MES.Dashboard.Infrastructure.Tests\**\*" />
       <EmbeddedResource Remove="MES.SyncApi\**\*" />
@@ -124,6 +127,7 @@
       <None Remove="MES.Dashboard.Domain\**\*" />
       <None Remove="MES.Dashboard.Application\**\*" />
       <None Remove="MES.Dashboard.Infrastructure\**\*" />
+      <None Remove="MauiApp1.Tests\**\*" />
       <None Remove="MES.Dashboard.Application.Tests\**\*" />
       <None Remove="MES.Dashboard.Infrastructure.Tests\**\*" />
       <None Remove="MES.SyncApi\**\*" />

@@ -9,7 +9,7 @@ namespace MES.SyncApi.Controllers;
 
 [ApiController]
 [ApiVersion("1.0")]
-[Authorize(Policy = "SyncPush")]
+[Authorize(Policy = "SyncAccess")]
 [Route("api/v{version:apiVersion}/attachments")]
 [Route("attachments")]
 public sealed class AttachmentsController(

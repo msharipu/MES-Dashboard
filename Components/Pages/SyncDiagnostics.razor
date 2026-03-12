@@ -1,0 +1,211 @@
+@page "/sync-diagnostics"
+@implements IAsyncDisposable
+@inject ISyncTelemetryService SyncTelemetry
+@inject ISyncOrchestrator SyncOrchestrator
+
+<PageTitle>Sync Diagnostics</PageTitle>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-secondary text-uppercase small mb-2">Outbox</div>
+                <div class="display-6 fw-semibold">@Snapshot.PendingOutboxCount</div>
+                <div class="text-secondary small">Pending task mutations</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-secondary text-uppercase small mb-2">Attachments</div>
+                <div class="display-6 fw-semibold">@Snapshot.PendingAttachmentCount</div>
+                <div class="text-secondary small">Pending uploads or downloads</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-secondary text-uppercase small mb-2">Conflicts</div>
+                <div class="display-6 fw-semibold">@Snapshot.OpenConflictCount</div>
+                <div class="text-secondary small">Open items requiring resolution</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body">
+                <div class="text-secondary text-uppercase small mb-2">Circuit</div>
+                <div class="display-6 fw-semibold">@(Snapshot.CircuitOpen ? "Open" : "Closed")</div>
+                <div class="text-secondary small">Short circuits: @Snapshot.ShortCircuits</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div>
+            <div class="h4 mb-1">Client Sync Health</div>
+            <div class="text-secondary">Live telemetry from the offline-first client runtime.</div>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-secondary" @onclick="RefreshAsync" disabled="@IsBusy">
+                Refresh
+            </button>
+            <button class="btn btn-primary" @onclick="RunSyncAsync" disabled="@IsBusy">
+                @(IsBusy ? "Running..." : "Sync Now")
+            </button>
+        </div>
+    </div>
+</div>
+
+@if (Snapshot.CircuitOpen)
+{
+    <div class="alert alert-warning" role="alert">
+        Sync circuit is open until @FormatDateTime(Snapshot.CircuitOpenedUntilUtc). Requests are being short-circuited.
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-12 col-xl-7">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent border-0 pb-0">
+                <div class="h5 mb-0">Run Summary</div>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5 text-secondary">Last successful sync</dt>
+                    <dd class="col-sm-7">@FormatDateTime(Snapshot.LastSuccessfulRunUtc)</dd>
+
+                    <dt class="col-sm-5 text-secondary">Last failed sync</dt>
+                    <dd class="col-sm-7">@FormatDateTime(Snapshot.LastFailedRunUtc)</dd>
+
+                    <dt class="col-sm-5 text-secondary">Last run duration</dt>
+                    <dd class="col-sm-7">@FormatDuration(Snapshot.LastRunDurationMs)</dd>
+
+                    <dt class="col-sm-5 text-secondary">Last HTTP latency</dt>
+                    <dd class="col-sm-7">@FormatDuration(Snapshot.LastHttpLatencyMs)</dd>
+
+                    <dt class="col-sm-5 text-secondary">Total runs</dt>
+                    <dd class="col-sm-7">@Snapshot.TotalRuns</dd>
+
+                    <dt class="col-sm-5 text-secondary">Successful runs</dt>
+                    <dd class="col-sm-7">@Snapshot.SuccessfulRuns</dd>
+
+                    <dt class="col-sm-5 text-secondary">Failed runs</dt>
+                    <dd class="col-sm-7">@Snapshot.FailedRuns</dd>
+
+                    <dt class="col-sm-5 text-secondary">Conflict events</dt>
+                    <dd class="col-sm-7">@Snapshot.ConflictCount</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-5">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-transparent border-0 pb-0">
+                <div class="h5 mb-0">Last Error</div>
+            </div>
+            <div class="card-body">
+                @if (string.IsNullOrWhiteSpace(Snapshot.LastErrorSummary))
+                {
+                    <div class="text-secondary">No recent sync error recorded.</div>
+                }
+                else
+                {
+                    <div class="alert alert-danger mb-0" role="alert">
+                        @Snapshot.LastErrorSummary
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private readonly CancellationTokenSource _disposeCts = new();
+    private SyncTelemetrySnapshot Snapshot = new();
+    private bool IsBusy;
+    private Task? _pollingTask;
+
+    protected override Task OnInitializedAsync()
+    {
+        RefreshSnapshot();
+        _pollingTask = PollAsync(_disposeCts.Token);
+        return Task.CompletedTask;
+    }
+
+    private async Task RunSyncAsync()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            await SyncOrchestrator.TriggerManualSyncAsync(_disposeCts.Token);
+            RefreshSnapshot();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private Task RefreshAsync()
+    {
+        RefreshSnapshot();
+        return Task.CompletedTask;
+    }
+
+    private void RefreshSnapshot()
+    {
+        Snapshot = SyncTelemetry.GetSnapshot();
+        StateHasChanged();
+    }
+
+    private async Task PollAsync(CancellationToken cancellationToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(cancellationToken))
+            {
+                await InvokeAsync(() =>
+                {
+                    Snapshot = SyncTelemetry.GetSnapshot();
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private static string FormatDateTime(DateTime? value)
+        => value.HasValue ? value.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") : "Not available";
+
+    private static string FormatDuration(double milliseconds)
+        => milliseconds > 0 ? $"{milliseconds:N0} ms" : "Not available";
+
+    public async ValueTask DisposeAsync()
+    {
+        if (!_disposeCts.IsCancellationRequested)
+        {
+            await _disposeCts.CancelAsync();
+        }
+
+        if (_pollingTask is not null)
+        {
+            await _pollingTask;
+        }
+
+        _disposeCts.Dispose();
+    }
+}

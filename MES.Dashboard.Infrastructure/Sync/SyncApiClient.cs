@@ -7,7 +7,8 @@ namespace MES.Dashboard.Infrastructure.Sync;
 
 public sealed class SyncApiClient(
     SyncFeatureOptions options,
-    SyncResilienceService resilienceService) : ISyncApiClient, IDisposable
+    SyncResilienceService resilienceService,
+    ISyncAccessTokenProvider accessTokenProvider) : ISyncApiClient, IDisposable
 {
     private readonly HttpClient _httpClient = CreateHttpClient(options);
 
@@ -15,7 +16,14 @@ public sealed class SyncApiClient(
     {
         return resilienceService.ExecuteAsync(relativePath, async ct =>
         {
-            using var response = await _httpClient.PostAsJsonAsync(relativePath, payload, ct);
+            var token = await accessTokenProvider.GetAccessTokenAsync(ct);
+            using var request = new HttpRequestMessage(HttpMethod.Post, relativePath)
+            {
+                Content = JsonContent.Create(payload)
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            using var response = await _httpClient.SendAsync(request, ct);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -32,6 +40,7 @@ public sealed class SyncApiClient(
     {
         return resilienceService.ExecuteAsync("attachments.upload.chunk", async ct =>
         {
+            var token = await accessTokenProvider.GetAccessTokenAsync(ct);
             using var content = new ByteArrayContent(buffer, 0, count);
             content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
 
@@ -39,6 +48,7 @@ public sealed class SyncApiClient(
             {
                 Content = content
             };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
             using var response = await _httpClient.SendAsync(request, ct);
             response.EnsureSuccessStatusCode();
@@ -52,10 +62,11 @@ public sealed class SyncApiClient(
     {
         return resilienceService.ExecuteAsync("attachments.download.chunk", async ct =>
         {
-            using var response = await _httpClient.GetAsync(
-                $"api/v1/attachments/{attachmentId}/chunk?offset={offset}&length={length}",
-                HttpCompletionOption.ResponseHeadersRead,
-                ct);
+            var token = await accessTokenProvider.GetAccessTokenAsync(ct);
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"api/v1/attachments/{attachmentId}/chunk?offset={offset}&length={length}");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
 
             response.EnsureSuccessStatusCode();
             return await response.Content.ReadAsByteArrayAsync(ct);
@@ -69,12 +80,6 @@ public sealed class SyncApiClient(
             BaseAddress = new Uri(options.SyncApiBaseUrl.TrimEnd('/') + "/"),
             Timeout = TimeSpan.FromMinutes(5)
         };
-
-        if (!string.IsNullOrWhiteSpace(options.SyncApiKey))
-        {
-            client.DefaultRequestHeaders.Remove(options.SyncApiKeyHeader);
-            client.DefaultRequestHeaders.Add(options.SyncApiKeyHeader, options.SyncApiKey);
-        }
 
         return client;
     }

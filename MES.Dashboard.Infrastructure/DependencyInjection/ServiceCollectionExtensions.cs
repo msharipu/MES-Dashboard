@@ -1,5 +1,6 @@
 using MES.Dashboard.Application.Interfaces.Repositories;
 using MES.Dashboard.Application.Interfaces.Services;
+using MES.Dashboard.Infrastructure.Oracle;
 using MES.Dashboard.Infrastructure.Persistence;
 using MES.Dashboard.Infrastructure.Persistence.Repositories;
 using MES.Dashboard.Infrastructure.Sync;
@@ -24,7 +25,23 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IAttachmentSyncService, AttachmentSyncService>();
         services.AddSingleton<ISyncTelemetryService, SyncTelemetryService>();
         services.AddSingleton<SyncResilienceService>();
+        services.AddSingleton<ISyncAccessTokenProvider, ClientCredentialsAccessTokenProvider>();
         services.AddSingleton<ISyncApiClient, SyncApiClient>();
+        services.AddSingleton<ISyncCursorService, SyncCursorService>();
+        services.AddSingleton<ISyncQueueMetricsService, SyncQueueMetricsService>();
+        services.AddSingleton<ISyncPushProcessor, SyncPushProcessor>();
+        services.AddSingleton<ISyncPullProcessor, SyncPullProcessor>();
+
+        var dataSource = configuration.GetConnectionString("MesOracleDb");
+        var username = configuration.GetConnectionString("MesOracleUser");
+        var password = configuration.GetConnectionString("MesOraclePassword");
+        var connStr = $"User Id={username};Password={password};{dataSource}";
+
+        services.AddSingleton<IMesRepository>(_ => new OracleMesRepository(connStr));
+        services.AddSingleton<IToolQueryService, ToolQueryService>();
+        services.AddSingleton<IWipQueryService, WipQueryService>();
+        services.AddSingleton<ICeisLogQueryService, CeisLogQueryService>();
+        services.AddSingleton<ICeisMsgLogQueryService, CeisMsgLogQueryService>();
 
         return services;
     }

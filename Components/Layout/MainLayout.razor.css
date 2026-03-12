@@ -75,3 +75,23 @@ main {
         padding-right: 1.5rem !important;
     }
 }
+
+.startup-banner {
+    border-radius: 12px;
+    margin-bottom: 1rem;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.startup-spinner {
+    animation: startup-spin 0.9s linear infinite;
+}
+
+@keyframes startup-spin {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+}

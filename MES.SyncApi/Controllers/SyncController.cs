@@ -9,7 +9,7 @@ namespace MES.SyncApi.Controllers;
 
 [ApiController]
 [ApiVersion("1.0")]
-[Authorize(Policy = "SyncPush")]
+[Authorize(Policy = "SyncAccess")]
 [Route("api/v{version:apiVersion}/sync")]
 [Route("sync")]
 public sealed class SyncController(

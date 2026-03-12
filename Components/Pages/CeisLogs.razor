@@ -1,14 +1,14 @@
-﻿@page "/ceis-logs"
-@inject CeisLogService CeisService
+@page "/ceis-logs"
+@inject ICeisLogQueryService CeisService
 
 <PageTitle>CEIS Logs</PageTitle>
 
 <div class="filter-bar">
-    <input class="filter-input" type="text" @bind="searchTool" placeholder="🔍 Tool ID" />
+    <input class="filter-input" type="text" @bind="searchTool" placeholder="?? Tool ID" />
     <input class="filter-input" type="text" @bind="searchLot" placeholder="Lot ID" />
     <input type="datetime-local" @bind="fromDate" />
     <input type="datetime-local" @bind="toDate" />
-    <button class="btn-refresh" @onclick="RefreshAsync">🔄 Refresh</button>
+    <button class="btn-refresh" @onclick="RefreshAsync">?? Refresh</button>
 </div>
 
 <div class="kpi-bar">
@@ -68,8 +68,8 @@ else
 }
 
 @code {
-    private List<CeisLogRow> Logs = new();
-    private CeisLogRow? Selected;
+    private List<MES.Dashboard.Application.Operations.Contracts.CeisLogRow> Logs = new();
+    private MES.Dashboard.Application.Operations.Contracts.CeisLogRow? Selected;
     private string? searchTool, searchLot;
     private DateTime fromDate = DateTime.Now.AddHours(-8);
     private DateTime toDate = DateTime.Now;
@@ -98,8 +98,9 @@ else
         Logs = await CeisService.GetLogsAsync(fromDate, toDate, searchTool, searchLot);
     }
 
-    private void SelectLog(CeisLogRow log) => Selected = log;
+    private void SelectLog(MES.Dashboard.Application.Operations.Contracts.CeisLogRow log) => Selected = log;
 
     private static string GetRowClass(string? status) =>
         status?.ToLower() switch { "error" => "error-row", "warn" => "warn-row", _ => "info-row" };
 }
+

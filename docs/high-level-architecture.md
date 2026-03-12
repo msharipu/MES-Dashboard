@@ -50,6 +50,10 @@ Primary responsibilities:
 - service interfaces
 - sync DTO contracts used between layers
 - task-oriented contract objects such as outbox and conflict entries
+- Oracle operational contracts and query-service abstractions for:
+  - tool utilization
+  - WIP tracking
+  - CEIS logs/message logs
 
 This layer provides the seam between UI/application logic and infrastructure implementations.
 
@@ -63,6 +67,7 @@ Primary responsibilities:
 - attachment synchronization service
 - sync API client transport
 - sync telemetry and resilience helpers
+- Oracle repository and query-service implementations
 - infrastructure dependency registration
 
 The infrastructure layer is where offline-first behavior is implemented on the client side.
@@ -83,12 +88,16 @@ Primary responsibilities:
 ### MAUI Client Startup
 `MauiProgram.cs` builds the runtime as follows:
 - loads app configuration files
-- registers Oracle-backed operational services
 - registers MAUI platform adapters
 - registers infrastructure services via `AddDashboardInfrastructure(...)`
 - registers app-layer services such as `TaskService`, `TaskActivityService`, and `ISyncOrchestrator`
+- registers startup coordination services for:
+  - local SQLite initialization
+  - sync bootstrap
 
-`App.xaml.cs` starts background sync at application startup and triggers a manual sync when the app window resumes.
+Oracle-backed operational services are now also composed through `AddDashboardInfrastructure(...)`, so the UI consumes the same application/infrastructure seam used by the task and sync stack.
+
+`MauiProgram.cs` now only builds the app container. `App.xaml.cs` triggers one-time startup coordination after the first window is created, awaiting local initialization before starting sync bootstrap in the background. The shell subscribes to a startup state service so initialization progress and failures are visible in the UI instead of only in logs.
 
 ### Dependency Injection Shape
 The current DI composition is layered correctly at a high level:
@@ -108,6 +117,7 @@ Main shell responsibilities:
 - top header and contextual page title
 - theme toggle
 - signed-in user indicator
+- startup status banner for initialization progress and failure visibility
 
 ### Pages
 Current primary pages:
@@ -125,10 +135,14 @@ Major UI behaviors:
 - Kanban columns by workflow state
 - create/edit modal
 - search and filter panel
+- role-based board presets for common operational personas
+- workflow templates for common task types
+- summary cards for board-level workload and cycle-time visibility
 - conflict panel and resolution actions
 - activity timeline view
 - image preview and local attachment support
 - manual sync trigger
+- dedicated sync diagnostics page backed by telemetry snapshot services
 
 UI components do not directly execute SQL; they go through services.
 
@@ -147,6 +161,7 @@ Current local persistence includes:
 - `AttachmentQueue`
 - `Tombstones`
 - `ConflictInbox`
+- `SchemaVersion`
 
 Purpose of each sync-supporting structure:
 - `Outbox`: pending local task mutations to push upstream
@@ -154,6 +169,7 @@ Purpose of each sync-supporting structure:
 - `AttachmentQueue`: upload/download queue for attachments
 - `Tombstones`: deleted entity markers
 - `ConflictInbox`: unresolved sync conflicts awaiting resolution
+- `SchemaVersion`: deterministic local schema version tracking and ordered migration state
 
 ### Server Persistence
 The sync API uses SQL Server as the central synchronized store.
@@ -208,19 +224,24 @@ Current design:
 - content hashes are used for server-side dedupe
 
 ## Operational Services
-In addition to the task board, the MAUI app still contains Oracle-backed services for operational dashboards.
+The operational dashboard modules now follow the same high-level layering shape as the task stack.
 
 These services support existing MES data views such as:
 - WIP tracking
 - tool utilization
 - CEIS logs/message logs
 
+Current boundary:
+- `MES.Dashboard.Application` defines Oracle-facing contracts and query-service abstractions
+- `MES.Dashboard.Infrastructure` implements Oracle access through `IMesRepository` and concrete query services
+- `MauiApp1` pages consume the abstractions rather than direct MAUI-local service implementations
+
 This means the current solution is running two major back-end integration styles in parallel:
 - direct operational reads from Oracle for dashboard pages
 - offline-first synchronized task collaboration through SQLite + Sync API + SQL Server
 
 ## Security and API Boundary
-The sync API currently uses API-key authentication.
+The sync API now uses bearer-token authentication and scope-based authorization.
 
 Current API characteristics:
 - versioned API routes
@@ -228,8 +249,11 @@ Current API characteristics:
 - health endpoint
 - attachment transfer endpoints
 - operational summary endpoint
+- JWT bearer validation with configurable issuer/audience or authority
+- scope-based `SyncAccess` policy applied to sync, attachment, and ops endpoints
+- MAUI client token acquisition through a dedicated access-token provider with SecureStorage-backed client-secret lookup
 
-This is adequate for controlled internal deployment, but it is still an early-stage enterprise security model.
+This is materially closer to an enterprise identity model, but final production rollout still depends on wiring it to the target identity provider and operationalizing secret management.
 
 ## Testing Posture
 The solution now has test projects around the new layered architecture.
@@ -245,23 +269,25 @@ The presence of dedicated application and infrastructure test projects is a stro
 ## Current Architectural Strengths
 - clear offline-first model for task collaboration
 - separation between UI, application contracts, infrastructure, and sync API
+- Oracle-backed dashboard reads now use the same application/infrastructure seam as the task subsystem
 - transactional local writes using outbox pattern
 - explicit conflict handling workflow
 - separate attachment transfer pipeline
+- explicit SQLite schema versioning with ordered migrations and upgrade coverage
 - dedicated test projects for non-UI layers
 - operational documentation already exists for sync runbook and rollout plan
 
 ## Current Architectural Constraints
 - the MAUI app still contains some orchestration and model-mapping complexity that should move further toward application services
 - the system still mixes Oracle-read dashboards and synchronized task collaboration inside one client shell
-- database migrations are still lightweight and schema-version handling can be made more explicit
-- startup initialization is not yet fully centralized; `DatabaseService.InitializeAsync()` is present but commented out in `MauiProgram.cs`
-- `SyncOrchestrator` remains a large coordination class and is still a likely future maintenance hotspot
+- SQLite now uses explicit schema versioning and ordered migrations, but SQL Server schema governance should still be formalized
+- startup initialization is now centralized through an explicit startup service in `MauiProgram.cs`, but this path still deserves dedicated tests if startup behavior becomes more complex
+- sync orchestration is now split across dedicated push, pull, cursor, and queue-metrics services, although startup initialization is still the next cleanup area
 
 ## Recommendations
 
 ### Near-Term
-1. Add explicit local schema versioning and deterministic SQLite migrations instead of relying mainly on additive `ALTER TABLE` behavior.
+1. Extend the same migration/version governance discipline to SQL Server and keep SQLite migrations covered by upgrade tests.
 2. Split `SyncOrchestrator` into smaller services:
    - scheduler
    - push processor
@@ -273,12 +299,16 @@ The presence of dedicated application and infrastructure test projects is a stro
 
 ### Mid-Term
 1. Move the remaining Oracle dashboard services into the same layered structure used by the task/sync subsystem.
-2. Replace API-key authentication with an enterprise identity approach such as OAuth2/OpenID Connect or internal token-based service auth.
+2. Finalize identity-provider integration for the bearer-token flow and remove any development-only fallback token settings.
 3. Add a diagnostics page in the MAUI client to expose sync health, queue depth, conflict counts, and last successful sync.
-4. Add richer conflict resolution UX that compares local and server field values side by side.
+4. Consider partial field-level merge after the new side-by-side comparison workflow is validated in use.
 
 ### Longer-Term
-1. Introduce formal migration/version governance for both SQLite and SQL Server.
+1. Introduce formal migration/version governance for SQL Server alongside rollout control for field upgrades.
 2. Add server health checks for storage and SQL connectivity, not only process liveness.
 3. Consider isolating collaboration/task features into a separate bounded context or deployment unit if the dashboard continues to grow.
 4. Add observability export to a standard stack such as OpenTelemetry for client and API telemetry correlation.
+
+
+
+

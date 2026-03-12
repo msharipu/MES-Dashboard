@@ -1,8 +1,13 @@
 # AGENTS.md
 
+Project Name: MES Dashboard
+Primary Language: C#
+Framework: .NET MAUI Blazor Hybrid
+Workspace Dir: C:\Users\SBOAAAPP09T2\source\repos\MauiApp1
+
 ## Purpose
 
-This repository contains the MES Dashboard / TDIS manufacturing dashboard platform.
+This repository contains the MES Dashboard platform.
 
 It includes:
 

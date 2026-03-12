@@ -13,6 +13,7 @@ Implemented features:
 - signed-in user indicator
 - theme toggle
 - responsive Blazor-based shell inside MAUI
+- startup initialization banner for progress and failure visibility
 
 Current navigation targets:
 - Home
@@ -22,14 +23,19 @@ Current navigation targets:
 - Task Board
 
 ### 2. Operational Dashboard Features
-The app includes MES-facing operational pages backed by Oracle service integrations.
+The app includes MES-facing operational pages backed by Oracle reads through the layered application/infrastructure boundary.
 
 Current functional areas:
 - tool utilization views
 - WIP tracking views
 - CEIS message/log views
 
-These pages are part of the dashboard shell and appear to be read-oriented operational screens rather than collaborative work surfaces.
+Implementation shape:
+- `MES.Dashboard.Application` defines the contracts used by these pages
+- `MES.Dashboard.Infrastructure` implements the Oracle repository and query services
+- `MauiApp1` pages consume service abstractions rather than direct Oracle access
+
+These pages remain read-oriented operational screens rather than collaborative work surfaces.
 
 ### 3. Task Board Features
 The Task Board is currently the most complete business feature in the solution.
@@ -78,6 +84,23 @@ Implemented:
 - shift filter
 - overdue filter
 - unassigned filter
+- role-based board presets for:
+  - Operator
+  - Engineer
+  - Lead
+  - My Queue
+
+#### Collaboration Workflow Enhancements
+Implemented:
+- task templates for common manufacturing workflows
+- board summary cards for:
+  - visible workload
+  - backlog aging
+  - overdue count
+  - unassigned count
+  - personal queue count
+  - average completion cycle time for completed tasks with local history
+- template-driven task draft prefills for common work patterns such as hold disposition, tool recovery, data recovery, and shift handoff
 
 ### 4. Task Activity and Audit Features
 Implemented:
@@ -121,6 +144,7 @@ Implemented through SQLite:
 - attachment transfer queue persists locally
 - tombstones persist deletion state
 - conflict inbox persists unresolved conflicts
+- deterministic SQLite schema versioning and ordered migrations protect local upgrades
 
 This is the core of the offline-first design.
 
@@ -128,8 +152,9 @@ This is the core of the offline-first design.
 Implemented client capabilities:
 - local-first writes
 - transactional write + outbox recording for task mutations
-- background sync orchestrator
-- startup-triggered sync
+- background sync orchestrator coordinating dedicated push, pull, cursor, and queue-metrics services
+- startup-triggered initialization and sync
+- startup state reporting for initialization progress and failure visibility
 - resume-triggered sync
 - periodic sync timer
 - manual sync trigger from the task board
@@ -175,12 +200,18 @@ This gives the system a practical way to synchronize screenshots and evidence fi
 
 ### 11. Security and API Features
 Implemented in the sync API:
-- API-key authentication
+- JWT bearer authentication
+- scope-based authorization for sync, attachment, and operations endpoints
 - API versioning
 - health endpoint
 - operations summary endpoint
 - attachment endpoints
 - push/pull synchronization endpoints
+
+Implemented in the MAUI client:
+- dedicated access-token provider abstraction
+- bearer-token transport for sync and attachment calls
+- SecureStorage-backed client-secret lookup with configuration fallback for development only
 
 ### 12. Observability and Operations Features
 Implemented:
@@ -231,14 +262,16 @@ This is now materially beyond prototype level because the core collaboration sta
 - data persistence is local and resilient to restart
 - sync architecture includes outbox, cursor, tombstones, conflict inbox, and attachment queueing
 - task board already supports evidence capture and history tracking
+- task board now includes role-based views, workflow templates, and lead-facing operational metrics without changing sync contracts
 - layered architecture now exists across domain, application, infrastructure, and UI
+- Oracle-backed operational pages now use application-layer contracts and infrastructure implementations
 - separate sync API isolates server sync concerns from the MAUI app
 - test coverage exists for core sync and persistence paths
 
 ## Current Gaps and Constraints
-- task board remains the most mature feature; other dashboard modules appear less formally layered
-- some orchestration logic is still concentrated in large service classes
-- local migration strategy is still lightweight rather than version-driven
+- task board remains the most mature feature; Oracle-backed modules are now layered, but still have lighter test coverage and fewer shared patterns than the task/sync stack
+- sync orchestration is now split into smaller services, and startup initialization is explicit, but broader dashboard layering still needs cleanup
+- SQLite migration strategy is now version-driven, but SQL Server and cross-environment rollout governance still need the same discipline
 - API security is still internal/basic and should be upgraded for broader deployment
 - conflict UI is minimal and may not scale well for larger collaborative usage
 - attachment lifecycle management can still be expanded, especially around cleanup and retention governance
@@ -252,23 +285,23 @@ This is now materially beyond prototype level because the core collaboration sta
    - open conflict count
    - current connectivity/sync state
 2. Improve conflict resolution UX with field-by-field comparison instead of only keep-mine/accept-server shortcuts.
-3. Add richer task collaboration features such as comments, mentions, and assignment notifications if the board is intended for cross-shift coordination.
+3. Add richer cross-user collaboration features such as synced comments, mentions, and assignment notifications once task-note synchronization and user identity mapping are in place.
 4. Consider separating operator-facing and engineer-facing task views if workflows differ significantly.
 
 ### Architecture
 1. Continue migrating remaining business logic away from the MAUI project so `MauiApp1` becomes strictly UI and platform integration.
 2. Reduce service-class size by splitting orchestration-heavy services into smaller units with narrower responsibilities.
 3. Standardize on one canonical task model through the application/domain layers to reduce mapping overhead and drift risk.
-4. Bring Oracle-backed dashboard modules into the same layered architecture used by task sync.
+4. Add focused tests and common mapper/query patterns for the Oracle-backed modules now that they share the same layered architecture.
 
 ### Data and Sync
-1. Add explicit schema/version migration support for SQLite and SQL Server.
+1. Keep SQLite migrations under automated upgrade tests and add the same explicit migration/version support for SQL Server.
 2. Add richer retry policies and poison-message handling for permanently bad sync items.
 3. Add attachment retention and orphan cleanup strategy on both client and server.
 4. Add server-driven sync throttling or back-pressure handling if device count or attachment volume grows.
 
 ### Security and Operations
-1. Replace API-key auth with enterprise identity or token-based auth suitable for production manufacturing environments.
+1. Complete identity-provider integration and remove development-only fallback token settings from deployed environments.
 2. Add full health checks for SQL connectivity and attachment storage availability.
 3. Export telemetry to a central observability platform for fleet-level monitoring.
 4. Expand runbooks with incident examples for conflict spikes, queue backlogs, and storage failures.
@@ -277,3 +310,8 @@ This is now materially beyond prototype level because the core collaboration sta
 1. Stabilize the current task/sync subsystem first with migration hardening and diagnostics UX.
 2. Move remaining dashboard modules onto the same application/infrastructure split.
 3. After that, evaluate whether task collaboration should remain embedded in the dashboard or become its own service boundary.
+
+
+
+
+

@@ -1,7 +1,6 @@
-﻿/* ===========================
+/* ===========================
    8. TASK BOARD (KANBAN)
    =========================== */
-/* Kanban layout: tuned for desktop + MAUI WebView */
 .kanban-board {
     display: grid;
     grid-template-columns: repeat(4, minmax(260px, 1fr));
@@ -54,14 +53,14 @@
     user-select: none;
 }
 
-    .kanban-card:active {
-        cursor: grabbing;
-        transform: scale(0.98);
-    }
+.kanban-card:active {
+    cursor: grabbing;
+    transform: scale(0.98);
+}
 
-    .kanban-card[draggable="true"] {
-        transition: transform .08s ease;
-    }
+.kanban-card[draggable="true"] {
+    transition: transform .08s ease;
+}
 
 .kanban-title {
     font-weight: 600;
@@ -86,27 +85,23 @@
     display: inline-block;
 }
 
-/* Highlight a column when a card is dragged over it */
 .kanban-col.drop-hover {
     outline: 2px dashed rgba(59,130,246,0.9);
     outline-offset: -6px;
     box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
 }
 
-/* Sticky move bar stays visible while scrolling */
 .move-bar-sticky {
     position: sticky;
     top: 0.75rem;
-    z-index: 1020; /* above cards */
+    z-index: 1020;
 }
 
-/* Visual cue for selected card in move mode */
 .kanban-card.move-selected {
     border: 2px solid rgba(59,130,246,0.9);
     box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
 }
 
-/* Floating Action Button (FAB) */
 .fab-new-task {
     position: fixed;
     right: 24px;
@@ -115,7 +110,7 @@
     height: 56px;
     border-radius: 50%;
     border: none;
-    background: #206bc4; /* Tabler primary */
+    background: #206bc4;
     color: #fff;
     font-size: 1.4rem;
     display: flex;
@@ -126,14 +121,14 @@
     cursor: pointer;
 }
 
-    .fab-new-task:hover {
-        background: #1a5fb4;
-        transform: scale(1.05);
-    }
+.fab-new-task:hover {
+    background: #1a5fb4;
+    transform: scale(1.05);
+}
 
-    .fab-new-task:active {
-        transform: scale(0.96);
-    }
+.fab-new-task:active {
+    transform: scale(0.96);
+}
 
 .fab-new-task {
     animation: fab-pop 0.25s ease-out;
@@ -151,22 +146,63 @@
     }
 }
 
-/* Simple CSS collapse (no Bootstrap JS) */
 .collapse-panel {
     overflow: hidden;
     transition: max-height .2s ease, opacity .2s ease;
 }
 
-    .collapse-panel.is-open {
-        max-height: 1200px; /* big enough for your filters */
-        opacity: 1;
-    }
+.collapse-panel.is-open {
+    max-height: 1200px;
+    opacity: 1;
+}
 
-    .collapse-panel.is-collapsed {
-        max-height: 0;
-        opacity: 0;
-    }
+.collapse-panel.is-collapsed {
+    max-height: 0;
+    opacity: 0;
+}
 
+.collaboration-hub {
+    background:
+        radial-gradient(circle at top right, rgba(32, 107, 196, 0.12), transparent 32%),
+        linear-gradient(180deg, rgba(32, 107, 196, 0.04), transparent);
+}
+
+.board-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+}
+
+.summary-card {
+    border: 1px solid var(--tblr-border-color);
+    border-radius: 12px;
+    padding: 0.9rem;
+    background: rgba(255, 255, 255, 0.7);
+}
+
+:root[data-bs-theme="dark"] .summary-card {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.summary-card-label {
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--tblr-secondary);
+    margin-bottom: 0.25rem;
+}
+
+.summary-card-value {
+    font-size: 1.4rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.summary-card-meta {
+    font-size: 0.8rem;
+    color: var(--tblr-secondary);
+    margin-top: 0.35rem;
+}
 
 .task-img-thumb {
     width: 140px;
@@ -189,4 +225,42 @@
     max-height: 75vh;
     object-fit: contain;
     cursor: zoom-out;
+}
+
+.conflict-card {
+    background: linear-gradient(180deg, rgba(255, 193, 7, 0.04), transparent);
+}
+
+.conflict-card-expanded {
+    border-color: rgba(255, 193, 7, 0.5) !important;
+    box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.12);
+}
+
+.conflict-details {
+    border-top: 1px solid var(--tblr-border-color);
+    padding-top: 1rem;
+}
+
+.conflict-value {
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.conflict-card {
+    background: linear-gradient(180deg, rgba(255, 193, 7, 0.04), transparent);
+}
+
+.conflict-card-expanded {
+    border-color: rgba(255, 193, 7, 0.5) !important;
+    box-shadow: 0 0 0 2px rgba(255, 193, 7, 0.12);
+}
+
+.conflict-details {
+    border-top: 1px solid var(--tblr-border-color);
+    padding-top: 1rem;
+}
+
+.conflict-value {
+    white-space: pre-wrap;
+    word-break: break-word;
 }

@@ -1,11 +1,14 @@
 param(
     [string]$BaseUrl = "https://localhost:7211",
-    [string]$ApiKey = "change-this-key",
+    [string]$AccessToken = "",
     [int]$BatchCount = 25,
     [int]$BatchSize = 20
 )
 
-$headers = @{ "X-Api-Key" = $ApiKey }
+$headers = @{}
+if ($AccessToken) {
+    $headers["Authorization"] = "Bearer $AccessToken"
+}
 
 for ($b = 0; $b -lt $BatchCount; $b++) {
     $changes = @()
