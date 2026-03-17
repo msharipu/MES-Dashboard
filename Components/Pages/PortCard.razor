@@ -1,65 +1,71 @@
+<div class="port-detail-card @PortStateClass">
+    <div class="port-detail-topbar"></div>
 
-
-<div class="card card-sm">
-    <div class="card-body">
-
-        <div class="d-flex justify-content-between">
-            <div class="h3 m-0">@Port.PortId</div>
-            <span class="badge bg-blue-lt">Seq: @Port.PortSeq</span>
-        </div>
-
-        <div class="mt-2 mb-2 text-secondary">
-            @Port.PortDesc
-        </div>
-
-        <div class="row g-2">
-            <div class="col-6">
-                <small class="text-secondary">Port Type</small>
-                <div>@Port.PortType</div>
-            </div>
-            <div class="col-6">
-                <small class="text-secondary">State</small>
-                <div>@Port.TrsState</div>
+    <div class="port-detail-body">
+        <div class="d-flex justify-content-between align-items-start gap-3">
+            <div>
+                <div class="port-detail-label">Port</div>
+                <div class="port-detail-id">@Port.PortId</div>
+                <div class="port-detail-desc">@ValueOrPlaceholder(Port.PortDesc)</div>
             </div>
 
-            <div class="col-6">
-                <small class="text-secondary">Lot ID</small>
-                <div>@Port.LotId</div>
-            </div>
-            <div class="col-6">
-                <small class="text-secondary">Carrier ID</small>
-                <div>@Port.CrrId</div>
-            </div>
-
-            <div class="col-6">
-                <small class="text-secondary">Access Mode</small>
-                <div>@Port.AccState</div>
-            </div>
-            <div class="col-6">
-                <small class="text-secondary">BCR Status</small>
-                <div>@Port.BcrStatusFlag</div>
-            </div>
-
-            <div class="col-6">
-                <small class="text-secondary">Assoc State</small>
-                <div>@Port.AscState</div>
-            </div>
-            <div class="col-6">
-                <small class="text-secondary">Assoc Obj ID</small>
-                <div>@Port.AscObjId</div>
-            </div>
-
-            <div class="col-6">
-                <small class="text-secondary">Rsv State</small>
-                <div>@Port.RsvState</div>
-            </div>
-            <div class="col-6">
-                <small class="text-secondary">Rsv Obj ID</small>
-                <div>@Port.RsvObjId</div>
+            <div class="d-flex flex-column align-items-end gap-2">
+                <span class="port-state-pill @PortStateClass">@PortStateCode</span>
+                @if (Port.PortSeq is not null)
+                {
+                    <span class="port-seq-chip">Seq @Port.PortSeq</span>
+                }
             </div>
         </div>
 
-        <div class="mt-2 text-secondary small">
+        <div class="port-chip-row mt-3">
+            <span class="port-chip">
+                <span class="port-chip-label">Type</span>
+                <span class="port-chip-value">@ValueOrPlaceholder(Port.PortType)</span>
+            </span>
+
+            <span class="port-chip @(HasLot ? "has-lot" : string.Empty)">
+                <span class="port-chip-label">Lot</span>
+                <span class="port-chip-value">@LotDisplay</span>
+            </span>
+
+            <span class="port-chip @(HasCarrier ? "has-carrier" : string.Empty)">
+                <span class="port-chip-label">Carrier</span>
+                <span class="port-chip-value">@CarrierDisplay</span>
+            </span>
+        </div>
+
+        <div class="port-section mt-3">
+            <div class="port-section-title">Operational details</div>
+            <div class="port-detail-grid">
+                <div class="port-detail-item">
+                    <span class="port-detail-item-label">Access mode</span>
+                    <span class="port-detail-item-value">@ValueOrPlaceholder(Port.AccState)</span>
+                </div>
+                <div class="port-detail-item">
+                    <span class="port-detail-item-label">BCR status</span>
+                    <span class="port-detail-item-value">@ValueOrPlaceholder(Port.BcrStatusFlag)</span>
+                </div>
+                <div class="port-detail-item">
+                    <span class="port-detail-item-label">Assoc state</span>
+                    <span class="port-detail-item-value">@ValueOrPlaceholder(Port.AscState)</span>
+                </div>
+                <div class="port-detail-item">
+                    <span class="port-detail-item-label">Assoc object</span>
+                    <span class="port-detail-item-value">@ValueOrPlaceholder(Port.AscObjId)</span>
+                </div>
+                <div class="port-detail-item">
+                    <span class="port-detail-item-label">Reserve state</span>
+                    <span class="port-detail-item-value">@ValueOrPlaceholder(Port.RsvState)</span>
+                </div>
+                <div class="port-detail-item">
+                    <span class="port-detail-item-label">Reserve object</span>
+                    <span class="port-detail-item-value">@ValueOrPlaceholder(Port.RsvObjId)</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="port-detail-updated">
             Updated @FormatDate(Port.UpdateTime)
         </div>
     </div>
@@ -68,11 +74,27 @@
 @code {
     [Parameter] public MES.Dashboard.Application.Operations.Contracts.PortDetail Port { get; set; } = new();
 
+    string PortStateCode => string.IsNullOrWhiteSpace(Port.TrsState) ? "UN" : Port.TrsState.Trim().ToUpperInvariant();
+    string PortStateClass => PortStateCode switch
+    {
+        "TB" => "is-blocked",
+        "LDCM" or "UDCM" => "is-transition",
+        "RTL" or "RTU" => "is-ready",
+        _ => "is-unknown"
+    };
+
+    bool HasLot => !string.IsNullOrWhiteSpace(Port.LotId);
+    bool HasCarrier => !string.IsNullOrWhiteSpace(Port.CrrId);
+    string LotDisplay => HasLot ? Port.LotId : "--";
+    string CarrierDisplay => HasCarrier ? Port.CrrId : "--";
+
     string FormatDate(string s)
     {
         if (string.IsNullOrWhiteSpace(s) || s.Length < 8) return "";
         try { return DateTime.ParseExact(s[..14], "yyyyMMddHHmmss", null).ToString("yyyy-MM-dd HH:mm"); }
         catch { return s; }
     }
+
+    static string ValueOrPlaceholder(string? value) => string.IsNullOrWhiteSpace(value) ? "--" : value;
 }
 

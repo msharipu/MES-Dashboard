@@ -1,0 +1,159 @@
+@using MES.Dashboard.Application.Operations.Genealogy.Contracts
+
+@if (SelectedNode is null)
+{
+    <div class="genealogy-detail-empty">
+        Select a genealogy node to inspect node fields and branch timeline.
+    </div>
+}
+else
+{
+    <div class="genealogy-detail">
+        <div class="detail-hero">
+            <div>
+                <div class="detail-label">Selected Lot</div>
+                <h3>@SelectedNode.LotId</h3>
+            </div>
+            <div class="detail-pills">
+                @if (!string.IsNullOrWhiteSpace(SelectedNode.OperId))
+                {
+                    <span class="badge bg-dark">@SelectedNode.OperId</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(SelectedNode.Stage))
+                {
+                    <span class="badge text-bg-light">@SelectedNode.Stage</span>
+                }
+            </div>
+        </div>
+
+        <div class="detail-grid">
+            <div class="detail-card">
+                <div class="detail-label">Operation</div>
+                <div class="detail-value">@(string.IsNullOrWhiteSpace(SelectedNode.OperName) ? "-" : SelectedNode.OperName)</div>
+            </div>
+            <div class="detail-card">
+                <div class="detail-label">Lot Type</div>
+                <div class="detail-value">@(string.IsNullOrWhiteSpace(SelectedNode.LotType) ? "-" : SelectedNode.LotType)</div>
+            </div>
+            <div class="detail-card">
+                <div class="detail-label">Product</div>
+                <div class="detail-value">@(string.IsNullOrWhiteSpace(SelectedNode.Product) ? "-" : SelectedNode.Product)</div>
+            </div>
+            <div class="detail-card">
+                <div class="detail-label">Current Qty</div>
+                <div class="detail-value">@(SelectedNode.Quantity.Qty2?.ToString() ?? "-")</div>
+            </div>
+            <div class="detail-card">
+                <div class="detail-label">Start Qty</div>
+                <div class="detail-value">@(SelectedNode.Quantity.StartQty2?.ToString() ?? "-")</div>
+            </div>
+            <div class="detail-card">
+                <div class="detail-label">Loss Qty</div>
+                <div class="detail-value">@(SelectedNode.Quantity.LossQty?.ToString() ?? "-")</div>
+            </div>
+        </div>
+
+        <div class="detail-list-card">
+            <div class="detail-list-header">Identifiers</div>
+            <div class="detail-list-row">
+                <span class="detail-label">Panel / Sub-panel</span>
+                <span class="detail-value">@(SelectedNode.PanelOrSubPanelIds.Count == 0 ? "-" : string.Join(", ", SelectedNode.PanelOrSubPanelIds))</span>
+            </div>
+            <div class="detail-list-row">
+                <span class="detail-label">Reel</span>
+                <span class="detail-value">@(SelectedNode.ReelIds.Count == 0 ? "-" : string.Join(", ", SelectedNode.ReelIds))</span>
+            </div>
+            <div class="detail-list-row">
+                <span class="detail-label">Box</span>
+                <span class="detail-value">@(SelectedNode.BoxIds.Count == 0 ? "-" : string.Join(", ", SelectedNode.BoxIds))</span>
+            </div>
+        </div>
+
+        @if (SelectedNode.RelationshipToParent is not null)
+        {
+            <div class="detail-list-card">
+                <div class="detail-list-header">Relationship Evidence</div>
+                <div class="detail-list-row">
+                    <span class="detail-label">Source</span>
+                    <span class="detail-value">@SelectedNode.RelationshipToParent.RelationshipSource</span>
+                </div>
+                <div class="detail-list-row">
+                    <span class="detail-label">Event</span>
+                    <span class="detail-value">@SelectedNode.RelationshipToParent.EventType</span>
+                </div>
+                @if (ShowWarnings && SelectedNode.RelationshipToParent.Warnings.Count > 0)
+                {
+                    <div class="warning-stack">
+                        @foreach (var warning in SelectedNode.RelationshipToParent.Warnings)
+                        {
+                            <span class="warning-chip">@warning.Message</span>
+                        }
+                    </div>
+                }
+            </div>
+        }
+
+        <div class="detail-list-card">
+            <div class="detail-list-header">Timeline</div>
+            @if (TimelineSection is null || TimelineSection.Entries.Count == 0)
+            {
+                <div class="timeline-empty">No timeline entries were returned for this node.</div>
+            }
+            else
+            {
+                <div class="timeline-list">
+                    @foreach (var entry in TimelineSection.Entries)
+                    {
+                        <div class="timeline-entry">
+                            <div class="timeline-meta">
+                                <span class="@GetTimelineCodeClass(entry)">@GetTimelineCodeLabel(entry)</span>
+                                <span>@(entry.TranTime?.ToString("yyyy-MM-dd HH:mm:ss") ?? "-")</span>
+                            </div>
+                            <div class="timeline-body">
+                                <strong>@(string.IsNullOrWhiteSpace(entry.OperName) ? entry.OperId : entry.OperName)</strong>
+                                @if (!string.IsNullOrWhiteSpace(entry.Comment))
+                                {
+                                    <span>@entry.Comment</span>
+                                }
+                            </div>
+                            @if ((entry.EventType == GenealogyEventType.Loss || entry.EventType == GenealogyEventType.Adapt) &&
+                                 (entry.OldQty2.HasValue || entry.Qty2.HasValue))
+                            {
+                                <div class="timeline-qty-change">
+                                    <span class="detail-label">QTY2</span>
+                                    <span>@(entry.OldQty2?.ToString() ?? "-") -> @(entry.Qty2?.ToString() ?? "-")</span>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public LotGenealogyNodeDto? SelectedNode { get; set; }
+    [Parameter] public LotGenealogyTimelineSectionDto? TimelineSection { get; set; }
+    [Parameter] public bool ShowWarnings { get; set; } = true;
+
+    private static string GetTimelineCodeLabel(LotGenealogyTimelineEntryDto entry)
+    {
+        return entry.EventType switch
+        {
+            GenealogyEventType.Loss => "LOSS",
+            GenealogyEventType.Adapt => "ADAPT",
+            _ => entry.TranCode
+        };
+    }
+
+    private static string GetTimelineCodeClass(LotGenealogyTimelineEntryDto entry)
+    {
+        return entry.EventType switch
+        {
+            GenealogyEventType.Loss => "timeline-code timeline-code-loss",
+            GenealogyEventType.Adapt => "timeline-code timeline-code-adapt",
+            _ => "timeline-code"
+        };
+    }
+}

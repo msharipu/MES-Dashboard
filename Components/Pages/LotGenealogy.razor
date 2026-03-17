@@ -1,0 +1,357 @@
+@page "/lot-genealogy"
+@using MES.Dashboard.Application.Operations.Genealogy.Contracts
+@implements IAsyncDisposable
+@inject ILotGenealogyApiClient GenealogyApiClient
+@inject IAppDataPathProvider AppDataPathProvider
+@inject IJSRuntime JS
+
+<PageTitle>Lot Genealogy</PageTitle>
+
+<div class="lot-genealogy-page">
+    <div class="genealogy-hero">
+        <div>
+            <div class="hero-kicker">Traceability</div>
+            <h1>Lot Genealogy Dashboard</h1>
+            <p>Trace upstream lot relationships from current packaging and panel states back to the earliest assembly boundary.</p>
+        </div>
+        <div class="hero-stat">
+            <span class="hero-stat-label">Resolved Root</span>
+            <strong>@(result?.ResolvedLotId ?? "Not loaded")</strong>
+        </div>
+    </div>
+
+    <div class="search-card">
+        <div class="search-grid">
+            <div>
+                <label class="form-label">Search Type</label>
+                <select class="form-select" @bind="searchType">
+                    <option value="@GenealogySearchType.LotId">LOT_ID</option>
+                    <option value="@GenealogySearchType.WaferId">WAFER_ID</option>
+                    <option value="@GenealogySearchType.BoxId">BOX_ID</option>
+                </select>
+            </div>
+            <div>
+                <label class="form-label">Search Value</label>
+                <input class="form-control"
+                       placeholder="Enter lot, wafer, or box identifier"
+                       @bind="searchValue" />
+            </div>
+            <div>
+                <label class="form-label">Max Depth</label>
+                <input class="form-control" type="number" min="1" step="1" @bind="maxDepthText" />
+                <div class="depth-help">
+                    Default is @DefaultMaxDepth to prevent runaway genealogy branches. Increase it only when you need a deeper trace.
+                </div>
+            </div>
+            <div class="search-actions">
+                <button class="btn btn-dark" @onclick="SearchAsync" disabled="@isLoading">
+                    @(isLoading ? "Searching..." : "Search")
+                </button>
+                <button class="btn btn-outline-secondary" @onclick="ExportAsync" disabled="@isExporting || string.IsNullOrWhiteSpace(searchValue)">
+                    @(isExporting ? "Exporting..." : "Export CSV")
+                </button>
+            </div>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(errorMessage))
+    {
+        <div class="alert alert-danger mt-3">@errorMessage</div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(exportMessage))
+    {
+        <div class="alert alert-success mt-3">@exportMessage</div>
+    }
+
+    @if (isLoading)
+    {
+        <div class="loading-stage">
+            <div class="loading-card">
+                <div class="spinner-border text-dark" role="status"></div>
+                <div>
+                    <div class="loading-title">Building genealogy tree</div>
+                    <div class="loading-copy">The MES query can take close to a minute for larger branches. The page will update automatically when the response returns.</div>
+                </div>
+            </div>
+        </div>
+    }
+    else if (result is not null)
+    {
+        <div class="summary-strip">
+            <div class="summary-block">
+                <span class="summary-label">Resolved Lot</span>
+                <strong>@(result.ResolvedLotId ?? "-")</strong>
+            </div>
+            <div class="summary-block">
+                <span class="summary-label">Customer</span>
+                <strong>@(result.ResolvedCustomerId ?? "-")</strong>
+            </div>
+            <div class="summary-block">
+                <span class="summary-label">Root Operation</span>
+                <strong>@(result.ResolvedOperId ?? "-")</strong>
+            </div>
+            <div class="summary-block">
+                <span class="summary-label">Timeline Sections</span>
+                <strong>@result.TimelineSections.Count</strong>
+            </div>
+        </div>
+
+        @if (result.Tree is null)
+        {
+            <div class="empty-result">
+                No genealogy tree was returned for the current search.
+            </div>
+        }
+        else
+        {
+            <div class="genealogy-layout">
+                <section class="tree-panel">
+                    <div class="panel-header">
+                        <div>
+                            <div class="panel-kicker">Genealogy Tree</div>
+                            <h2>Upstream structure</h2>
+                        </div>
+                        @if (result.Warnings.Count > 0)
+                        {
+                            <button class="btn btn-sm btn-outline-secondary"
+                                    type="button"
+                                    @onclick="ToggleAdminWarnings">
+                                @(showAdminWarnings ? "Hide Admin Warnings" : $"Admin Warnings ({GetGroupedWarnings().Count})")
+                            </button>
+                        }
+                    </div>
+
+                    <GenealogyTree Root="result.Tree"
+                                   SelectedNodeId="selectedNode?.NodeId"
+                                   OnSelect="HandleNodeSelectedAsync" />
+                </section>
+            </div>
+
+            @if (showAdminWarnings && result.Warnings.Count > 0)
+            {
+                <section class="admin-warning-shell">
+                    <div class="panel-header">
+                        <div>
+                            <div class="panel-kicker">Admin</div>
+                            <h2>Grouped Warnings</h2>
+                        </div>
+                    </div>
+
+                    <div class="admin-warning-list">
+                        @foreach (var groupedWarning in GetGroupedWarnings())
+                        {
+                            <div class="admin-warning-row">
+                                <span class="admin-warning-count">@groupedWarning.Count</span>
+                                <span class="admin-warning-message">@groupedWarning.Message</span>
+                            </div>
+                        }
+                    </div>
+                </section>
+            }
+        }
+    }
+</div>
+
+@if (isDetailOverlayOpen && selectedNode is not null)
+{
+    <div class="detail-overlay-backdrop" @onclick="CloseDetailOverlay"></div>
+    <div class="detail-overlay-shell" role="dialog" aria-modal="true" aria-label="Branch detail">
+        <div class="detail-overlay-panel" tabindex="0" @ref="detailOverlayPanel">
+            <div class="panel-header detail-overlay-header">
+                <div>
+                    <div class="panel-kicker">Branch Details</div>
+                    <h2>@selectedNode.LotId</h2>
+                </div>
+                <button class="btn btn-outline-dark btn-sm" type="button" @onclick="CloseDetailOverlay">Close</button>
+            </div>
+
+            <div class="detail-overlay-scroll">
+                <GenealogyDetailPanel SelectedNode="selectedNode"
+                                      TimelineSection="selectedTimelineSection"
+                                      ShowWarnings="false" />
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private const int DefaultMaxDepth = LotGenealogySearchRequest.DefaultMaxDepth;
+    private GenealogySearchType searchType = GenealogySearchType.LotId;
+    private string searchValue = string.Empty;
+    private string? maxDepthText = DefaultMaxDepth.ToString();
+    private bool isLoading;
+    private bool isExporting;
+    private bool isDetailOverlayOpen;
+    private bool showAdminWarnings;
+    private bool isEscapeListenerRegistered;
+    private string? errorMessage;
+    private string? exportMessage;
+    private LotGenealogyTreeResponse? result;
+    private LotGenealogyNodeDto? selectedNode;
+    private LotGenealogyTimelineSectionDto? selectedTimelineSection;
+    private DotNetObjectReference<LotGenealogy>? dotNetReference;
+    private ElementReference detailOverlayPanel;
+
+    private async Task SearchAsync()
+    {
+        errorMessage = null;
+        exportMessage = null;
+        isLoading = true;
+
+        try
+        {
+            result = await GenealogyApiClient.GetTreeAsync(
+                new LotGenealogySearchRequest
+                {
+                    SearchType = searchType,
+                    SearchValue = searchValue.Trim(),
+                    IncludeTimeline = true,
+                    IncludeLoss = true,
+                    IncludeRework = true,
+                    MaxDepth = ParseMaxDepth()
+                });
+
+            selectedNode = result.Tree;
+            selectedTimelineSection = ResolveTimelineSection(selectedNode?.NodeId);
+            isDetailOverlayOpen = false;
+            showAdminWarnings = false;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Failed to load genealogy: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task ExportAsync()
+    {
+        errorMessage = null;
+        exportMessage = null;
+        isExporting = true;
+
+        try
+        {
+            var bytes = await GenealogyApiClient.ExportCsvAsync(
+                new LotGenealogyExportRequest
+                {
+                    SearchType = searchType,
+                    SearchValue = searchValue.Trim(),
+                    IncludeLoss = true,
+                    IncludeRework = true,
+                    MaxDepth = ParseMaxDepth()
+                });
+
+            var exportDirectory = Path.Combine(AppDataPathProvider.AppDataDirectory, "GenealogyExports");
+            Directory.CreateDirectory(exportDirectory);
+
+            var safeValue = string.IsNullOrWhiteSpace(searchValue) ? "genealogy" : searchValue.Trim().Replace(" ", "_");
+            var filePath = Path.Combine(exportDirectory, $"lot-genealogy-{safeValue}-{DateTime.Now:yyyyMMddHHmmss}.csv");
+            await File.WriteAllBytesAsync(filePath, bytes);
+
+            exportMessage = $"CSV export saved to {filePath}";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Failed to export genealogy: {ex.Message}";
+        }
+        finally
+        {
+            isExporting = false;
+        }
+    }
+
+    private Task HandleNodeSelectedAsync(LotGenealogyNodeDto node)
+    {
+        selectedNode = node;
+        selectedTimelineSection = ResolveTimelineSection(node.NodeId);
+        isDetailOverlayOpen = true;
+        return Task.CompletedTask;
+    }
+
+    private LotGenealogyTimelineSectionDto? ResolveTimelineSection(string? nodeId)
+    {
+        return result?.TimelineSections.FirstOrDefault(section => string.Equals(section.NodeId, nodeId, StringComparison.Ordinal));
+    }
+
+    private int? ParseMaxDepth()
+    {
+        return int.TryParse(maxDepthText, out var parsed) && parsed > 0
+            ? parsed
+            : DefaultMaxDepth;
+    }
+
+    private void CloseDetailOverlay()
+    {
+        isDetailOverlayOpen = false;
+    }
+
+    private void ToggleAdminWarnings()
+    {
+        showAdminWarnings = !showAdminWarnings;
+    }
+
+    private List<GroupedWarning> GetGroupedWarnings()
+    {
+        return result?.Warnings
+            .GroupBy(warning => warning.Message, StringComparer.Ordinal)
+            .Select(group => new GroupedWarning(group.Key, group.Count()))
+            .OrderByDescending(group => group.Count)
+            .ThenBy(group => group.Message, StringComparer.Ordinal)
+            .ToList()
+            ?? new List<GroupedWarning>();
+    }
+
+    private sealed record GroupedWarning(string Message, int Count);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            dotNetReference = DotNetObjectReference.Create(this);
+        }
+
+        if (isDetailOverlayOpen && !isEscapeListenerRegistered)
+        {
+            await JS.InvokeVoidAsync("genealogyOverlay.registerEscape", detailOverlayPanel, dotNetReference);
+            isEscapeListenerRegistered = true;
+        }
+        else if (!isDetailOverlayOpen && isEscapeListenerRegistered)
+        {
+            await JS.InvokeVoidAsync("genealogyOverlay.unregisterEscape");
+            isEscapeListenerRegistered = false;
+        }
+    }
+
+    [JSInvokable]
+    public Task CloseDetailOverlayFromJs()
+    {
+        if (!isDetailOverlayOpen)
+        {
+            return Task.CompletedTask;
+        }
+
+        isDetailOverlayOpen = false;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (isEscapeListenerRegistered)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("genealogyOverlay.unregisterEscape");
+            }
+            catch
+            {
+            }
+        }
+
+        dotNetReference?.Dispose();
+    }
+}

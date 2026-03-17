@@ -1,0 +1,154 @@
+.genealogy-node {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.genealogy-node-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    width: 100%;
+    text-align: left;
+    border: 1px solid #e2e8f0;
+    border-radius: 18px;
+    background: linear-gradient(180deg, #fff, #f8fafc);
+    padding: 0.9rem 1rem;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.genealogy-node-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.08);
+    border-color: #f2c27d;
+}
+
+.genealogy-node-card.is-selected {
+    transform: translateY(-1px);
+    box-shadow:
+        0 0 0 3px rgba(217, 119, 6, 0.16),
+        0 18px 38px rgba(15, 23, 42, 0.14);
+    border-color: #d97706;
+    background: linear-gradient(180deg, #fffaf2 0%, #fff 100%);
+}
+
+.genealogy-node-expander {
+    padding-top: 0.1rem;
+}
+
+.expander-chip,
+.expander-spacer {
+    display: inline-flex;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    align-items: center;
+    justify-content: center;
+}
+
+.expander-chip {
+    background: #122035;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+    border: 0;
+}
+
+.genealogy-node-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.node-topline,
+.node-subline,
+.node-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    align-items: center;
+}
+
+.lot-id {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.oper-pill,
+.stage-pill {
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 0.78rem;
+}
+
+.stage-pill {
+    background: #fef3c7;
+    color: #9a3412;
+}
+
+.event-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.18rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+
+.event-badge-split {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.event-badge-combine {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.event-badge-merge {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.event-badge-rework {
+    background: #ede9fe;
+    color: #6d28d9;
+}
+
+.event-badge-adapt {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.event-badge-pnp-link {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.event-badge-inferred {
+    background: #fff7ed;
+    color: #c2410c;
+}
+
+.event-badge-link {
+    background: #e2e8f0;
+    color: #334155;
+}
+
+.node-subline,
+.node-metrics {
+    color: #64748b;
+}
+
+.genealogy-children {
+    margin-left: 1.4rem;
+    padding-left: 1rem;
+    border-left: 2px dashed #d6dee9;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}

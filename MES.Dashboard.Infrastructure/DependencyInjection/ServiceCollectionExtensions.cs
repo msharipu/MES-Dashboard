@@ -27,6 +27,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<SyncResilienceService>();
         services.AddSingleton<ISyncAccessTokenProvider, ClientCredentialsAccessTokenProvider>();
         services.AddSingleton<ISyncApiClient, SyncApiClient>();
+        services.AddSingleton<ILotGenealogyApiClient, LotGenealogyApiClient>();
         services.AddSingleton<ISyncCursorService, SyncCursorService>();
         services.AddSingleton<ISyncQueueMetricsService, SyncQueueMetricsService>();
         services.AddSingleton<ISyncPushProcessor, SyncPushProcessor>();

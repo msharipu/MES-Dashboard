@@ -20,6 +20,7 @@ Current navigation targets:
 - Tool Utilization
 - WIP Tracking
 - CEIS Message Logs
+- Lot Genealogy
 - Task Board
 
 ### 2. Operational Dashboard Features
@@ -29,6 +30,7 @@ Current functional areas:
 - tool utilization views
 - WIP tracking views
 - CEIS message/log views
+- lot genealogy tracing and export
 
 Implementation shape:
 - `MES.Dashboard.Application` defines the contracts used by these pages
@@ -36,6 +38,66 @@ Implementation shape:
 - `MauiApp1` pages consume service abstractions rather than direct Oracle access
 
 These pages remain read-oriented operational screens rather than collaborative work surfaces.
+
+Current lot genealogy UX includes:
+- search by `LOT_ID`, `WAFER_ID`, and `BOX_ID`
+- upstream genealogy retrieval through the server-side API
+- expandable genealogy tree for parent-branch exploration
+- node detail panel with quantity, identifier, and relationship evidence summary
+- grouped timeline sections per node
+- warning chips for inferred, incomplete, or rework-related branches
+- CSV export saved locally by the MAUI client
+
+Current tool utilization UX includes:
+- KPI summary cards for visible tools, critical tools, attention tools, healthy tools, blocked ports, and active lots
+- current-view refresh metadata with manual reload support
+- fleet-level insight cards for:
+  - top area
+  - top tool type
+  - lot load percentage
+  - blocked-port pressure
+- quick filters for:
+  - tool search
+  - critical-only toggle
+  - has-lots toggle
+  - blocked-ports toggle
+- active-filter chips summarizing the current filter state
+- advanced refinement collapsed behind a secondary action for:
+  - area
+  - type
+  - port state
+  - control state
+  - only-with-ports
+  - only-problem-tools
+- state-grouped tool sections:
+  - Critical
+  - Attention
+  - Healthy
+  - Unknown
+- section-level summary metrics inside each severity group for:
+  - tool count
+  - blocked count
+  - tools with lots
+  - dominant area
+  - dominant tool type
+- redesigned equipment cards with:
+  - strong severity accent
+  - prominent equipment ID and control state
+  - compact operational counters for ports, lots, blocked ports, and process mode
+  - structured port state pills instead of flat badge lists
+- upgraded equipment detail modal with:
+  - equipment summary band
+  - severity-aware status chips
+  - equipment timeline cards
+  - port-state summary chips
+- redesigned port diagnostics cards with:
+  - stronger transfer-state emphasis
+  - lot and carrier visibility
+  - grouped operational fields instead of flat field dumps
+- hardened visual system with:
+  - shared severity color tokens across summary, cards, and modal states
+  - stronger card and modal surfaces with consistent elevation and spacing
+  - mobile-safe grid fallbacks for KPI, section, and diagnostics layouts
 
 ### 3. Task Board Features
 The Task Board is currently the most complete business feature in the solution.

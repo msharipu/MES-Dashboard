@@ -1,0 +1,432 @@
+.lot-genealogy-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.genealogy-hero {
+    display: grid;
+    grid-template-columns: 1.7fr 0.8fr;
+    gap: 1rem;
+    padding: 1.5rem;
+    border-radius: 24px;
+    background:
+        radial-gradient(circle at top right, rgba(247, 180, 76, 0.22), transparent 30%),
+        linear-gradient(145deg, #122035 0%, #1e3558 52%, #f6f0e7 180%);
+    color: #f8fafc;
+}
+
+.hero-kicker,
+.panel-kicker,
+.summary-label,
+.detail-label {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.genealogy-hero h1 {
+    margin: 0.35rem 0 0.55rem;
+    font-size: clamp(2rem, 4vw, 2.8rem);
+}
+
+.genealogy-hero p {
+    max-width: 48rem;
+    margin: 0;
+    color: rgba(248, 250, 252, 0.86);
+}
+
+.hero-stat {
+    align-self: end;
+    justify-self: end;
+    min-width: 220px;
+    padding: 1rem 1.1rem;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(12px);
+}
+
+.hero-stat strong {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: 1.2rem;
+}
+
+.search-card,
+.tree-panel,
+.admin-warning-shell,
+.loading-card,
+.empty-result {
+    border-radius: 22px;
+    background: #fff;
+    box-shadow: 0 18px 38px rgba(15, 23, 42, 0.08);
+}
+
+.search-card {
+    padding: 1rem;
+}
+
+.search-grid {
+    display: grid;
+    grid-template-columns: 1fr 2fr 1fr auto;
+    gap: 0.9rem;
+    align-items: end;
+}
+
+.search-actions {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.depth-help {
+    margin-top: 0.4rem;
+    color: #64748b;
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+.loading-stage {
+    padding: 0.5rem 0;
+}
+
+.loading-card {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.2rem 1.4rem;
+}
+
+.loading-title {
+    font-weight: 700;
+}
+
+.loading-copy {
+    color: #64748b;
+}
+
+.summary-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.summary-block {
+    padding: 0.95rem 1rem;
+    border-radius: 18px;
+    background: linear-gradient(180deg, #fff8ef 0%, #fff 100%);
+    border: 1px solid #f1e2cd;
+}
+
+.summary-block strong {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 1.05rem;
+}
+
+.genealogy-layout {
+    display: block;
+}
+
+.tree-panel,
+.admin-warning-shell {
+    padding: 1rem;
+}
+
+.panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.85rem;
+}
+
+.panel-header h2 {
+    margin: 0.25rem 0 0;
+}
+
+.admin-warning-shell {
+    margin-top: 1rem;
+}
+
+.admin-warning-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.admin-warning-row {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.75rem;
+    align-items: start;
+    padding: 0.8rem 0.9rem;
+    border-radius: 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+}
+
+.admin-warning-count {
+    min-width: 32px;
+    padding: 0.2rem 0.5rem;
+    border-radius: 999px;
+    background: #122035;
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.admin-warning-message {
+    color: #475569;
+}
+
+.genealogy-tree {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.genealogy-node {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.genealogy-node-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    width: 100%;
+    text-align: left;
+    border: 1px solid #e2e8f0;
+    border-radius: 18px;
+    background: linear-gradient(180deg, #fff, #f8fafc);
+    padding: 0.9rem 1rem;
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.genealogy-node-card:hover,
+.genealogy-node-card.is-selected {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
+    border-color: #d97706;
+}
+
+.genealogy-node-expander {
+    padding-top: 0.1rem;
+}
+
+.expander-chip,
+.expander-spacer {
+    display: inline-flex;
+    width: 28px;
+    height: 28px;
+    border-radius: 999px;
+    align-items: center;
+    justify-content: center;
+}
+
+.expander-chip {
+    background: #122035;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.genealogy-node-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.node-topline,
+.node-subline,
+.node-metrics,
+.detail-pills,
+.timeline-meta,
+.timeline-body {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    align-items: center;
+}
+
+.lot-id {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.oper-pill,
+.stage-pill {
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 0.78rem;
+}
+
+.stage-pill {
+    background: #fef3c7;
+    color: #9a3412;
+}
+
+.node-subline,
+.node-metrics,
+.detail-value,
+.timeline-empty,
+.genealogy-detail-empty,
+.genealogy-empty,
+.empty-result {
+    color: #64748b;
+}
+
+.genealogy-children {
+    margin-left: 1.4rem;
+    padding-left: 1rem;
+    border-left: 2px dashed #d6dee9;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.detail-hero {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 0.9rem;
+}
+
+.detail-card,
+.detail-list-card {
+    padding: 0.9rem 1rem;
+    border-radius: 18px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+}
+
+.detail-list-card {
+    margin-bottom: 0.9rem;
+}
+
+.detail-list-header {
+    font-weight: 700;
+    margin-bottom: 0.7rem;
+}
+
+.detail-list-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.35rem 0;
+}
+
+.timeline-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.timeline-entry {
+    padding-top: 0.7rem;
+    border-top: 1px solid #e2e8f0;
+}
+
+.timeline-entry:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.timeline-code {
+    padding: 0.15rem 0.45rem;
+    border-radius: 999px;
+    background: #ede9fe;
+    color: #5b21b6;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.detail-overlay-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.48);
+    backdrop-filter: blur(2px);
+    z-index: 1040;
+}
+
+.detail-overlay-shell {
+    position: fixed;
+    inset: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1050;
+    pointer-events: none;
+}
+
+.detail-overlay-panel {
+    width: min(1120px, 100%);
+    max-height: calc(100vh - 2.5rem);
+    border-radius: 26px;
+    background: #fff;
+    box-shadow: 0 30px 70px rgba(15, 23, 42, 0.28);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    display: flex;
+    flex-direction: column;
+    pointer-events: auto;
+    overflow: hidden;
+}
+
+.detail-overlay-panel:focus {
+    outline: none;
+}
+
+.detail-overlay-header {
+    padding: 1rem 1.1rem 0.9rem;
+    border-bottom: 1px solid #e2e8f0;
+    background: linear-gradient(180deg, #fff8ef 0%, #fff 100%);
+}
+
+.detail-overlay-scroll {
+    padding: 1rem 1.1rem 1.1rem;
+    overflow-y: auto;
+}
+
+@media (max-width: 1100px) {
+    .search-grid,
+    .summary-strip,
+    .detail-grid,
+    .genealogy-hero {
+        grid-template-columns: 1fr;
+    }
+
+    .search-actions {
+        justify-content: stretch;
+    }
+
+    .search-actions .btn {
+        flex: 1;
+    }
+
+    .hero-stat {
+        justify-self: stretch;
+    }
+
+    .detail-overlay-shell {
+        inset: 0.75rem;
+        align-items: stretch;
+    }
+
+    .detail-overlay-panel {
+        width: 100%;
+        max-height: 100%;
+    }
+}

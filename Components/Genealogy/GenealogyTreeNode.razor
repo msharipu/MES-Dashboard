@@ -1,0 +1,104 @@
+@using MES.Dashboard.Application.Operations.Genealogy.Contracts
+
+<div class="genealogy-node">
+    <button class="genealogy-node-card @(IsSelected ? "is-selected" : null)"
+            type="button"
+            @onclick="SelectNodeAsync">
+        <span class="genealogy-node-expander">
+            @if (HasChildren)
+            {
+                <span class="expander-chip" @onclick:stopPropagation="true" @onclick="ToggleExpanded">
+                    @(isExpanded ? "-" : "+")
+                </span>
+            }
+            else
+            {
+                <span class="expander-spacer"></span>
+            }
+        </span>
+
+        <span class="genealogy-node-main">
+            <span class="node-topline">
+                <span class="lot-id">@Node.LotId</span>
+                @if (!string.IsNullOrWhiteSpace(Node.OperId))
+                {
+                    <span class="oper-pill">@Node.OperId</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(Node.RelationshipToParent?.DisplayLabel))
+                {
+                    <span class="@GetEventBadgeClass()">@Node.RelationshipToParent.DisplayLabel</span>
+                }
+                @if (Node.RelationshipToParent?.IsInferred == true && Node.RelationshipToParent?.EventType != GenealogyEventType.Inferred)
+                {
+                    <span class="badge bg-warning text-dark">Inferred</span>
+                }
+                @if (Node.RelationshipToParent?.IsRework == true)
+                {
+                    <span class="badge bg-info text-dark">Rework</span>
+                }
+            </span>
+
+            <span class="node-subline">
+                <span>@(string.IsNullOrWhiteSpace(Node.OperName) ? "Operation pending" : Node.OperName)</span>
+                @if (!string.IsNullOrWhiteSpace(Node.Stage))
+                {
+                    <span class="stage-pill">@Node.Stage</span>
+                }
+            </span>
+
+            <span class="node-metrics">
+                <span>Qty2: @(Node.Quantity.Qty2?.ToString() ?? "-")</span>
+                <span>Start: @(Node.Quantity.StartQty2?.ToString() ?? "-")</span>
+                <span>Loss: @(Node.Quantity.LossQty?.ToString() ?? "-")</span>
+            </span>
+        </span>
+    </button>
+
+    @if (HasChildren && isExpanded)
+    {
+        <div class="genealogy-children">
+            @foreach (var child in Node.Children)
+            {
+                <GenealogyTreeNode Node="child"
+                                   SelectedNodeId="SelectedNodeId"
+                                   OnSelect="OnSelect" />
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public LotGenealogyNodeDto Node { get; set; } = default!;
+    [Parameter] public string? SelectedNodeId { get; set; }
+    [Parameter] public EventCallback<LotGenealogyNodeDto> OnSelect { get; set; }
+
+    private bool isExpanded = true;
+
+    private bool HasChildren => Node.Children.Count > 0;
+    private bool IsSelected => string.Equals(Node.NodeId, SelectedNodeId, StringComparison.Ordinal);
+
+    private Task SelectNodeAsync()
+    {
+        return OnSelect.InvokeAsync(Node);
+    }
+
+    private void ToggleExpanded()
+    {
+        isExpanded = !isExpanded;
+    }
+
+    private string GetEventBadgeClass()
+    {
+        return Node.RelationshipToParent?.EventType switch
+        {
+            GenealogyEventType.Split => "event-badge event-badge-split",
+            GenealogyEventType.Combine => "event-badge event-badge-combine",
+            GenealogyEventType.Merge => "event-badge event-badge-merge",
+            GenealogyEventType.Rework => "event-badge event-badge-rework",
+            GenealogyEventType.Adapt => "event-badge event-badge-adapt",
+            GenealogyEventType.PnpLink => "event-badge event-badge-pnp-link",
+            GenealogyEventType.Inferred => "event-badge event-badge-inferred",
+            _ => "event-badge event-badge-link"
+        };
+    }
+}

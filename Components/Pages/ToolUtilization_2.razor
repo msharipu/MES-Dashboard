@@ -1,10 +1,6 @@
 @page "/tool-utilization"
 @inject IToolQueryService ToolService
 @using MauiApp1.Components
-@* 
-<div class="page-header mb-3">
-    <h2 class="page-title">MES Tool Status</h2>
-</div> *@
 
 @if (isLoading)
 {
@@ -16,177 +12,384 @@ else if (loadError != null)
 }
 else
 {
-    
-    <!-- Filters -->
-    <div class="card mb-3">
-        <div class="card-body">
-    
-            <!-- Row 1: Tool Search (full width / by itself) -->
-            <div class="row g-2 mb-2">
-                <div class="col-12">
-                    <label class="form-label">Tool Search</label>
-                    <input class="form-control" placeholder="e.g. DBD101" @bind="toolSearch" />
-                </div>
-            </div>
-    
-            <!-- Row 2: All other filters -->
-            <div class="row g-2 align-items-end">
-    
-                <div class="col-sm-3">
-                    <label class="form-label">Type</label>
-                    <select class="form-select" @bind="selectedResType">
-                        <option value="">-- Show All --</option>
-                        @foreach (var t in ResTypes) { <option value="@t">@t</option> }
-                    </select>
-                </div>
-    
-                <div class="col-sm-3">
-                    <label class="form-label">Area</label>
-                    <select class="form-select" @bind="selectedArea">
-                        <option value="">-- Show All --</option>
-                        @foreach (var a in Areas) { <option value="@a">@a</option> }
-                    </select>
-                </div>
-    
-                <div class="col-sm-3">
-                    <label class="form-label">Port State</label>
-                    <select class="form-select" @bind="portState">
-                        <option value="">All</option>
-                        <option value="RTL">RTL</option>
-                        <option value="RTU">RTU</option>
-                        <option value="LDCM">LDCM</option>
-                        <option value="UDCM">UDCM</option>
-                        <option value="TB">TB</option>
-                    </select>
-                </div>
-    
-                <div class="col-sm-3">
-                    <label class="form-label">Control State</label>
-                    <select class="form-select" @bind="ctrlMode">
-                        <option value="">All</option>
-                        <option value="OR">OR</option>
-                        <option value="OL">OL</option>
-                        <option value="OF">OF</option>
-                        <option value="IDLE">IDLE</option>
-                        <option value="WAIT">WAIT</option>
-                        <option value="DOWN">DOWN</option>
-                        <option value="ERROR">ERROR</option>
-                    </select>
-                </div>
-    
-                <div class="col-sm-3">
-                    <label class="form-check">
-                        <input class="form-check-input" type="checkbox" @bind="onlyWithPorts" />
-                        <span class="form-check-label">Only tools with ports</span>
-                    </label>
-                </div>
-    
-                <div class="col-sm-3">
-                    <label class="form-check">
-                        <input class="form-check-input" type="checkbox" @bind="onlyProblemTools" />
-                        <span class="form-check-label">Only problems (OF/DOWN/ERROR)</span>
-                    </label>
-                </div>
-    
-                
-            </div>
+    var filteredList = FilteredTools.ToList();
+    var criticalTools = filteredList.Where(t => GetToolSeverity(t) == ToolSeverity.Critical).ToList();
+    var attentionTools = filteredList.Where(t => GetToolSeverity(t) == ToolSeverity.Attention).ToList();
+    var healthyTools = filteredList.Where(t => GetToolSeverity(t) == ToolSeverity.Healthy).ToList();
+    var unknownTools = filteredList.Where(t => GetToolSeverity(t) == ToolSeverity.Unknown).ToList();
 
-            <div class="col-sm-3 d-flex justify-content-start">
-                @{
-                    var filteredList = FilteredTools.ToList();
-                }
-                <span class="text-secondary">Tool Count: <b>@filteredList.Count</b></span>
-            </div>
-    
-        </div>
-    </div>
-
-    <!-- Legend Tab -->
-    <div class="legend-sticky">
-        <div class="card mb-3">
+    <div class="tool-page d-flex flex-column gap-3">
+        <section class="tool-hero card">
             <div class="card-body">
-                <label class="form-label">Legend</label>
-
-                <div class="d-flex flex-wrap gap-2 align-items-center">
-                    <span class="text-secondary me-2"><b>Resource</b></span>
-
-                    <span class="badge badge-status bg-green" title="Online Remote">OR</span>
-                    <span class="badge badge-status bg-blue" title="Idle">IDLE</span>
-                    <span class="badge badge-status bg-yellow" title="Waiting / Online Local">WAIT / OL</span>
-                    <span class="badge badge-status bg-red" title="Offline / Down / Error">OF / DOWN / ERROR</span>
-                    <span class="badge badge-status bg-secondary" title="Unknown">UN</span>
-                </div>
-                <div class="d-flex flex-wrap gap-2 align-items-center">
-                    <span class="text-secondary me-2"><b>Port</b></span>
-
-                    <span class="badge badge-status bg-blue" title="READY TO LOAD / READY TO UNLOAD">RTL / RTU</span>
-                    <span class="badge badge-status bg-yellow" title="LOAD COMPLETE / UNLOAD COMPLETE">LDCM / UDCM</span>
-                    <span class="badge badge-status bg-red" title="TRANSFER BLOCK">TB</span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Tools Grid -->
-    <div class="row row-cards">
-        @foreach (var tool in FilteredTools)
-        {
-            <div class="col-sm-6 col-lg-4 col-xl-3">
-                <EqCard Tool="tool"
-                        CardKey="@($"{tool.ResType}:{tool.ResId}")"
-                        OnOpen="HandleOpen" />
-            </div>
-        }
-    </div>
-
-    <!-- Details Modal -->
-    @if (showDetails && selected != null)
-    {
-        @* <div class="modal fade show d-block"> *@
-        <div class="modal modal-blur fade show d-block">
-            <div class="modal-dialog modal-lg modal-dialog-centered">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h3 class="modal-title">@selected.ResId</h3>
-                        <button type="button" class="btn-close" @onclick="Close"></button>
-                    </div>
-                    <div class="modal-body">
-
-                        <!-- Grid -->
-                        <div class="row g-2 mb-3">
-                            <div class="col-sm-4"><b>Status:</b> @selected.ResPriSts</div>
-                            <div class="col-sm-4"><b>Last Start:</b> @FormatDate(selected.LastStartTime)</div>
-                            <div class="col-sm-4"><b>Last End:</b> @FormatDate(selected.LastEndTime)</div>
-                            <div class="col-sm-4"><b>Last Down:</b> @FormatDate(selected.LastDownTime)</div>
-                            <div class="col-sm-4"><b>Ctrl Mode:</b> @selected.ResCtrlMode</div>
+                <div class="d-flex flex-column flex-xl-row justify-content-between gap-4">
+                    <div>
+                        <div class="tool-hero-label">Operations Overview</div>
+                        <h2 class="tool-hero-title">Equipment status at a glance</h2>
+                        <div class="tool-hero-subtitle">
+                            Critical tools are grouped first so engineers and operators can identify abnormal conditions without scanning the full fleet.
                         </div>
+                    </div>
 
-                        <!-- Ports -->
-                        <h3 class="card-title mt-3">Ports</h3>
-                        @if ((selected?.Ports?.Count ?? 0) == 0)
+                    <div class="tool-refresh-meta">
+                        <div class="tool-hero-label">Current View</div>
+                        <div class="fw-semibold">@GetViewLabel()</div>
+                        <div class="text-secondary small">Showing @filteredList.Count of @Tools.Count tools</div>
+                        <div class="text-secondary small mt-2">Refreshed @FormatRefreshTime(lastLoadedAtUtc)</div>
+                        <button type="button"
+                                class="btn btn-sm btn-outline-primary mt-3"
+                                disabled="@isRefreshing"
+                                @onclick="ReloadToolsAsync">
+                            @(isRefreshing ? "Refreshing..." : "Refresh view")
+                        </button>
+                    </div>
+                </div>
+
+                <div class="tool-summary-grid mt-4">
+                    @foreach (var card in SummaryCards(filteredList))
+                    {
+                        <div class="tool-summary-card">
+                            <div class="tool-summary-label">@card.Label</div>
+                            <div class="tool-summary-value @card.ValueClass">@card.Value</div>
+                            <div class="tool-summary-meta">@card.Description</div>
+                        </div>
+                    }
+                </div>
+
+                <div class="tool-insights-grid mt-3">
+                    @foreach (var insight in BuildInsights(filteredList))
+                    {
+                        <div class="tool-insight-chip">
+                            <div class="tool-insight-label">@insight.Label</div>
+                            <div class="tool-insight-value">@insight.Value</div>
+                            <div class="tool-insight-meta">@insight.Description</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="fw-bold">Quick filters</div>
+                    <div class="text-secondary small">Keep search and high-signal toggles visible. Move the rest into a refinement panel.</div>
+                </div>
+
+                <button type="button"
+                        class="btn btn-sm btn-outline-secondary"
+                        @onclick="ToggleAdvancedFilters">
+                    @(showAdvancedFilters ? "Hide refine view" : $"Refine view ({ActiveAdvancedFilterCount})")
+                </button>
+            </div>
+
+            <div class="card-body d-flex flex-column gap-3">
+                <div class="row g-3 align-items-end">
+                    <div class="col-12 col-xl-5">
+                        <label class="form-label">Tool search</label>
+                        <input class="form-control" placeholder="e.g. DBD101" @bind="toolSearch" />
+                    </div>
+
+                    <div class="col-12 col-xl-5">
+                        <label class="form-label">Fast toggles</label>
+                        <div class="tool-filter-toggle-group">
+                            <button type="button"
+                                    class="tool-filter-toggle @(criticalOnly ? "is-active is-critical" : string.Empty)"
+                                    @onclick="ToggleCriticalOnly">
+                                Critical only
+                            </button>
+                            <button type="button"
+                                    class="tool-filter-toggle @(onlyWithLots ? "is-active is-lot" : string.Empty)"
+                                    @onclick="ToggleOnlyWithLots">
+                                Has lots
+                            </button>
+                            <button type="button"
+                                    class="tool-filter-toggle @(onlyBlockedPorts ? "is-active is-blocked" : string.Empty)"
+                                    @onclick="ToggleOnlyBlockedPorts">
+                                Blocked ports
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-xl-2 d-flex justify-content-xl-end">
+                        <button type="button" class="btn btn-outline-secondary w-100 w-xl-auto" @onclick="ResetFilters">
+                            Reset filters
+                        </button>
+                    </div>
+                </div>
+
+                @if (ActiveFilterTokens.Count > 0)
+                {
+                    <div class="tool-active-filters">
+                        <div class="tool-active-filters-label">Active filters</div>
+                        <div class="tool-active-filter-list">
+                            @foreach (var token in ActiveFilterTokens)
+                            {
+                                <span class="tool-active-filter-chip">@token</span>
+                            }
+                        </div>
+                    </div>
+                }
+
+                @if (showAdvancedFilters)
+                {
+                    <div class="tool-advanced-filters">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-sm-3">
+                                <label class="form-label">Area</label>
+                                <select class="form-select" @bind="selectedArea">
+                                    <option value="">All areas</option>
+                                    @foreach (var a in Areas)
+                                    {
+                                        <option value="@a">@a</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-sm-3">
+                                <label class="form-label">Type</label>
+                                <select class="form-select" @bind="selectedResType">
+                                    <option value="">All types</option>
+                                    @foreach (var t in ResTypes)
+                                    {
+                                        <option value="@t">@t</option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-sm-3">
+                                <label class="form-label">Port state</label>
+                                <select class="form-select" @bind="portState">
+                                    <option value="">All</option>
+                                    <option value="RTL">RTL</option>
+                                    <option value="RTU">RTU</option>
+                                    <option value="LDCM">LDCM</option>
+                                    <option value="UDCM">UDCM</option>
+                                    <option value="TB">TB</option>
+                                </select>
+                            </div>
+
+                            <div class="col-sm-3">
+                                <label class="form-label">Control state</label>
+                                <select class="form-select" @bind="ctrlMode">
+                                    <option value="">All</option>
+                                    <option value="OR">OR</option>
+                                    <option value="OL">OL</option>
+                                    <option value="OF">OF</option>
+                                    <option value="IDLE">IDLE</option>
+                                    <option value="WAIT">WAIT</option>
+                                    <option value="DOWN">DOWN</option>
+                                    <option value="ERROR">ERROR</option>
+                                </select>
+                            </div>
+
+                            <div class="col-sm-3">
+                                <label class="form-check">
+                                    <input class="form-check-input" type="checkbox" @bind="onlyWithPorts" />
+                                    <span class="form-check-label">Only tools with ports</span>
+                                </label>
+                            </div>
+
+                            <div class="col-sm-3">
+                                <label class="form-check">
+                                    <input class="form-check-input" type="checkbox" @bind="onlyProblemTools" />
+                                    <span class="form-check-label">Only problems (OF/DOWN/ERROR)</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-body">
+                <div class="tool-legend-grid">
+                    <div>
+                        <div class="text-secondary small fw-semibold mb-2">Equipment control</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span class="badge badge-status bg-red">OF / DOWN / ERROR</span>
+                            <span class="badge badge-status bg-yellow">WAIT / OL</span>
+                            <span class="badge badge-status bg-blue">IDLE</span>
+                            <span class="badge badge-status bg-green">OR</span>
+                            <span class="badge badge-status bg-secondary">UN</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="text-secondary small fw-semibold mb-2">Port transfer state</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span class="badge badge-status bg-red">TB</span>
+                            <span class="badge badge-status bg-yellow">LDCM / UDCM</span>
+                            <span class="badge badge-status bg-blue">RTL / RTU</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        @foreach (var group in BuildSections(criticalTools, attentionTools, healthyTools, unknownTools))
+        {
+            <section class="tool-section">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <div>
+                        <div class="tool-section-title">@group.Title</div>
+                        <div class="text-secondary small">@group.Description</div>
+                    </div>
+
+                    <span class="badge @group.BadgeClass">@group.Tools.Count</span>
+                </div>
+
+                @if (group.Tools.Count > 0)
+                {
+                    var metrics = BuildSectionMetrics(group.Tools);
+                    <div class="tool-section-metrics">
+                        @foreach (var metric in metrics)
                         {
-                            <p class="text-muted">No ports found.</p>
-                        }
-                        else
-                        {
-                            <div class="row">
-                                @foreach (var p in selected.Ports)
-                                {
-                                    <div class="col-sm-6 col-md-4">
-                                        <PortCard Port="p" />
-                                    </div>
-                                }
+                            <div class="tool-section-metric-card">
+                                <div class="tool-section-metric-label">@metric.Label</div>
+                                <div class="tool-section-metric-value">@metric.Value</div>
+                                <div class="tool-section-metric-meta">@metric.Description</div>
                             </div>
                         }
                     </div>
-                    <div class="modal-footer">
-                        <button class="btn btn-secondary" @onclick="Close">Close</button>
+                }
+
+                @if (group.Tools.Count == 0)
+                {
+                    <div class="card">
+                        <div class="card-body text-secondary">No tools in this state for the current filter set.</div>
+                    </div>
+                }
+                else
+                {
+                    <div class="row row-cards">
+                        @foreach (var tool in group.Tools)
+                        {
+                            <div class="col-sm-6 col-lg-4 col-xxl-3">
+                                <EqCard Tool="tool"
+                                        CardKey="@($"{tool.ResType}:{tool.ResId}")"
+                                        OnOpen="HandleOpen" />
+                            </div>
+                        }
+                    </div>
+                }
+            </section>
+        }
+
+        @if (showDetails && selected != null)
+        {
+            <div class="modal modal-blur fade show d-block">
+                <div class="modal-dialog modal-lg modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <div>
+                                <h3 class="modal-title mb-1">@selected.ResId</h3>
+                                <div class="text-secondary small">@selected.ResType • @selected.AreaId</div>
+                            </div>
+                            <button type="button" class="btn-close" @onclick="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <section class="tool-detail-hero @GetDetailSeverityClass(selected)">
+                                <div class="tool-detail-hero-topbar"></div>
+                                <div class="tool-detail-hero-body">
+                                    <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
+                                        <div>
+                                            <div class="tool-hero-label">Equipment summary</div>
+                                            <div class="tool-detail-status-line">
+                                                <span class="tool-detail-status-pill @GetDetailSeverityClass(selected)">@GetStatusCode(selected)</span>
+                                                <span class="tool-detail-severity-label @GetDetailSeverityClass(selected)">@GetSeverityLabel(selected)</span>
+                                            </div>
+                                            <div class="tool-detail-summary mt-2">@GetStatusDescription(selected)</div>
+                                        </div>
+
+                                        <div class="tool-detail-chip-grid">
+                                            <div class="tool-detail-chip">
+                                                <span class="tool-detail-chip-label">Ports</span>
+                                                <span class="tool-detail-chip-value">@GetPortCount(selected)</span>
+                                            </div>
+                                            <div class="tool-detail-chip @(HasActiveLots(selected) ? "has-lots" : string.Empty)">
+                                                <span class="tool-detail-chip-label">With lots</span>
+                                                <span class="tool-detail-chip-value">@GetActiveLotCount(selected)</span>
+                                            </div>
+                                            <div class="tool-detail-chip @(HasBlockedPort(selected) ? "is-blocked" : string.Empty)">
+                                                <span class="tool-detail-chip-label">Blocked</span>
+                                                <span class="tool-detail-chip-value">@GetBlockedPortCount(selected)</span>
+                                            </div>
+                                            <div class="tool-detail-chip">
+                                                <span class="tool-detail-chip-label">Proc mode</span>
+                                                <span class="tool-detail-chip-value">@ValueOrPlaceholder(selected.ResProcMode)</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section class="tool-detail-section mt-3">
+                                <div class="tool-detail-section-title">Equipment timeline</div>
+                                <div class="tool-detail-grid">
+                                    <div class="tool-detail-data-card">
+                                        <span class="tool-detail-data-label">Primary status</span>
+                                        <span class="tool-detail-data-value">@ValueOrPlaceholder(selected.ResPriSts)</span>
+                                    </div>
+                                    <div class="tool-detail-data-card">
+                                        <span class="tool-detail-data-label">Control mode</span>
+                                        <span class="tool-detail-data-value">@ValueOrPlaceholder(selected.ResCtrlMode)</span>
+                                    </div>
+                                    <div class="tool-detail-data-card">
+                                        <span class="tool-detail-data-label">Last start</span>
+                                        <span class="tool-detail-data-value">@ValueOrPlaceholder(FormatDate(selected.LastStartTime))</span>
+                                    </div>
+                                    <div class="tool-detail-data-card">
+                                        <span class="tool-detail-data-label">Last end</span>
+                                        <span class="tool-detail-data-value">@ValueOrPlaceholder(FormatDate(selected.LastEndTime))</span>
+                                    </div>
+                                    <div class="tool-detail-data-card">
+                                        <span class="tool-detail-data-label">Last down</span>
+                                        <span class="tool-detail-data-value">@ValueOrPlaceholder(FormatDate(selected.LastDownTime))</span>
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section class="tool-detail-section mt-4">
+                                <div class="d-flex align-items-center justify-content-between gap-3 mb-2">
+                                    <div>
+                                        <div class="tool-detail-section-title">Port diagnostics</div>
+                                        <div class="text-secondary small">Structured view of transfer state, lot presence, and reservation signals.</div>
+                                    </div>
+
+                                    <div class="tool-detail-port-summary">
+                                        <span class="tool-detail-port-chip">Ready @CountPortStates(selected, "RTL", "RTU")</span>
+                                        <span class="tool-detail-port-chip is-transition">Transition @CountPortStates(selected, "LDCM", "UDCM")</span>
+                                        <span class="tool-detail-port-chip is-blocked">Blocked @CountPortStates(selected, "TB")</span>
+                                    </div>
+                                </div>
+                            </section>
+
+                            @if ((selected?.Ports?.Count ?? 0) == 0)
+                            {
+                                <p class="text-muted">No ports found.</p>
+                            }
+                            else
+                            {
+                                <div class="row">
+                                    @foreach (var p in selected.Ports)
+                                    {
+                                        <div class="col-sm-6 col-md-4">
+                                            <PortCard Port="p" />
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                        <div class="modal-footer">
+                            <button class="btn btn-secondary" @onclick="Close">Close</button>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
-        <div class="modal-backdrop fade show"></div>
-    }
+            <div class="modal-backdrop fade show"></div>
+        }
+    </div>
 }
 
 @code {
@@ -195,43 +398,69 @@ else
     string selectedArea = "";
     string? loadError;
     bool isLoading = true;
+    bool isRefreshing;
+    bool showAdvancedFilters;
+    DateTime lastLoadedAtUtc;
 
     string toolSearch = "";
-    string portState = ""; // "", RTL, RTU, LDCM, UDCM, TB, etc.
-    string ctrlMode = ""; 
+    string portState = "";
+    string ctrlMode = "";
+    bool criticalOnly;
+    bool onlyWithLots;
+    bool onlyBlockedPorts;
     bool onlyWithPorts = false;
     bool onlyProblemTools = false;
 
-    IEnumerable<string> ResTypes => Tools.Select(t => t.ResType).Distinct().OrderBy(x => x);
-    IEnumerable<string> Areas => Tools.Select(t => t.AreaId).Distinct().OrderBy(x => x);
+    IEnumerable<string> ResTypes => Tools.Select(t => t.ResType).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().OrderBy(x => x);
+    IEnumerable<string> Areas => Tools.Select(t => t.AreaId).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().OrderBy(x => x);
 
     IEnumerable<MES.Dashboard.Application.Operations.Contracts.MesTool> FilteredTools =>
         Tools.Where(t =>
-            // Tool search
             (string.IsNullOrWhiteSpace(toolSearch) ||
                 (t.ResId?.Contains(toolSearch, StringComparison.OrdinalIgnoreCase) ?? false)) &&
-
-            // Type / Area
             (string.IsNullOrWhiteSpace(selectedResType) || t.ResType == selectedResType) &&
             (string.IsNullOrWhiteSpace(selectedArea) || t.AreaId == selectedArea) &&
-
-            // Only tools with ports
             (!onlyWithPorts || (t.Ports != null && t.Ports.Count > 0)) &&
-
-            // Only problem tools
             (!onlyProblemTools || IsProblemTool(t)) &&
-
-            // Port state filter
             (string.IsNullOrWhiteSpace(portState) || ToolHasPortState(t, portState)) &&
-
-            //Ctrl mode filter
-            (string.IsNullOrWhiteSpace(ctrlMode) || string.Equals(t.ResCtrlMode, ctrlMode, StringComparison.OrdinalIgnoreCase))
+            (string.IsNullOrWhiteSpace(ctrlMode) || string.Equals(t.ResCtrlMode, ctrlMode, StringComparison.OrdinalIgnoreCase)) &&
+            (!criticalOnly || GetToolSeverity(t) == ToolSeverity.Critical) &&
+            (!onlyWithLots || HasActiveLots(t)) &&
+            (!onlyBlockedPorts || HasBlockedPort(t))
         );
 
     protected override async Task OnInitializedAsync()
     {
-        try { Tools = await ToolService.GetAllToolsAsync(); }
-        catch (Exception ex) { loadError = $"Failed to load tools: {ex.Message}"; }
+        await LoadToolsAsync();
+    }
+
+    async Task ReloadToolsAsync()
+    {
+        isRefreshing = true;
+        try
+        {
+            await LoadToolsAsync();
+        }
+        finally
+        {
+            isRefreshing = false;
+        }
+    }
+
+    async Task LoadToolsAsync()
+    {
+        isLoading = true;
+        loadError = null;
+        try
+        {
+            Tools = await ToolService.GetAllToolsAsync();
+            lastLoadedAtUtc = DateTime.UtcNow;
+        }
+        catch (Exception ex)
+        {
+            loadError = $"Failed to load tools: {ex.Message}";
+        }
+
         isLoading = false;
     }
 
@@ -240,6 +469,25 @@ else
 
     void HandleOpen(MES.Dashboard.Application.Operations.Contracts.MesTool t) { selected = t; showDetails = true; }
     void Close() { showDetails = false; selected = null; }
+    void ToggleAdvancedFilters() => showAdvancedFilters = !showAdvancedFilters;
+
+    void ResetFilters()
+    {
+        toolSearch = string.Empty;
+        selectedResType = string.Empty;
+        selectedArea = string.Empty;
+        portState = string.Empty;
+        ctrlMode = string.Empty;
+        criticalOnly = false;
+        onlyWithLots = false;
+        onlyBlockedPorts = false;
+        onlyWithPorts = false;
+        onlyProblemTools = false;
+    }
+
+    void ToggleCriticalOnly() => criticalOnly = !criticalOnly;
+    void ToggleOnlyWithLots() => onlyWithLots = !onlyWithLots;
+    void ToggleOnlyBlockedPorts() => onlyBlockedPorts = !onlyBlockedPorts;
 
     string FormatDate(string s)
     {
@@ -254,7 +502,264 @@ else
         return m is "OF" or "DOWN" or "ERROR";
     }
 
+    bool HasBlockedPort(MES.Dashboard.Application.Operations.Contracts.MesTool t) =>
+        t.Ports?.Any(p => string.Equals(p.TrsState, "TB", StringComparison.OrdinalIgnoreCase)) ?? false;
+
+    bool HasActiveLots(MES.Dashboard.Application.Operations.Contracts.MesTool t) =>
+        t.Ports?.Any(p => !string.IsNullOrWhiteSpace(p.LotId)) ?? false;
+
+    int GetPortCount(MES.Dashboard.Application.Operations.Contracts.MesTool t) => t.Ports?.Count ?? 0;
+
+    int GetActiveLotCount(MES.Dashboard.Application.Operations.Contracts.MesTool t) =>
+        t.Ports?.Count(p => !string.IsNullOrWhiteSpace(p.LotId)) ?? 0;
+
+    int GetBlockedPortCount(MES.Dashboard.Application.Operations.Contracts.MesTool t) =>
+        t.Ports?.Count(p => string.Equals(p.TrsState, "TB", StringComparison.OrdinalIgnoreCase)) ?? 0;
+
+    ToolSeverity GetToolSeverity(MES.Dashboard.Application.Operations.Contracts.MesTool t)
+    {
+        var ctrl = GetStatusCode(t);
+
+        if (ctrl is "OF" or "DOWN" or "ERROR" || HasBlockedPort(t))
+        {
+            return ToolSeverity.Critical;
+        }
+
+        if (ctrl is "WAIT" or "OL" || t.Ports?.Any(p => (p.TrsState ?? string.Empty).ToUpperInvariant() is "LDCM" or "UDCM") == true)
+        {
+            return ToolSeverity.Attention;
+        }
+
+        if (ctrl is "OR" or "IDLE")
+        {
+            return ToolSeverity.Healthy;
+        }
+
+        return ToolSeverity.Unknown;
+    }
+
     bool ToolHasPortState(MES.Dashboard.Application.Operations.Contracts.MesTool t, string st) =>
         (t.Ports?.Any(p => string.Equals(p.TrsState, st, StringComparison.OrdinalIgnoreCase)) ?? false);
-}
 
+    string GetStatusCode(MES.Dashboard.Application.Operations.Contracts.MesTool t) =>
+        string.IsNullOrWhiteSpace(t.ResCtrlMode) ? "UN" : t.ResCtrlMode.Trim().ToUpperInvariant();
+
+    string GetStatusDescription(MES.Dashboard.Application.Operations.Contracts.MesTool t) => GetStatusCode(t) switch
+    {
+        "OR" => "Online remote. Tool is available for normal remote operation.",
+        "IDLE" => "Idle. Tool is not currently processing but is not in a fault state.",
+        "WAIT" => "Waiting. Tool requires operator or upstream action.",
+        "OL" => "Online local. Tool is not under normal remote control.",
+        "OF" => "Offline. Tool is unavailable for normal production.",
+        "DOWN" => "Down. Tool is in a stopped or maintenance state.",
+        "ERROR" => "Error. Tool requires engineering attention.",
+        _ => "State could not be classified from the current MES fields."
+    };
+
+    string GetDetailSeverityClass(MES.Dashboard.Application.Operations.Contracts.MesTool t) => GetToolSeverity(t) switch
+    {
+        ToolSeverity.Critical => "is-critical",
+        ToolSeverity.Attention => "is-attention",
+        ToolSeverity.Healthy => "is-healthy",
+        _ => "is-unknown"
+    };
+
+    string GetSeverityLabel(MES.Dashboard.Application.Operations.Contracts.MesTool t) => GetToolSeverity(t) switch
+    {
+        ToolSeverity.Critical => "Critical",
+        ToolSeverity.Attention => "Attention",
+        ToolSeverity.Healthy => "Healthy",
+        _ => "Unknown"
+    };
+
+    int CountPortStates(MES.Dashboard.Application.Operations.Contracts.MesTool t, params string[] states)
+    {
+        if (t.Ports is null || t.Ports.Count == 0)
+        {
+            return 0;
+        }
+
+        return t.Ports.Count(p => states.Contains((p.TrsState ?? string.Empty).Trim().ToUpperInvariant(), StringComparer.OrdinalIgnoreCase));
+    }
+
+    IReadOnlyList<string> ActiveFilterTokens
+    {
+        get
+        {
+            var tokens = new List<string>();
+
+            if (!string.IsNullOrWhiteSpace(toolSearch))
+            {
+                tokens.Add($"Search: {toolSearch}");
+            }
+
+            if (criticalOnly)
+            {
+                tokens.Add("Critical only");
+            }
+
+            if (onlyWithLots)
+            {
+                tokens.Add("Has lots");
+            }
+
+            if (onlyBlockedPorts)
+            {
+                tokens.Add("Blocked ports");
+            }
+
+            if (!string.IsNullOrWhiteSpace(selectedArea))
+            {
+                tokens.Add($"Area: {selectedArea}");
+            }
+
+            if (!string.IsNullOrWhiteSpace(selectedResType))
+            {
+                tokens.Add($"Type: {selectedResType}");
+            }
+
+            if (!string.IsNullOrWhiteSpace(portState))
+            {
+                tokens.Add($"Port: {portState}");
+            }
+
+            if (!string.IsNullOrWhiteSpace(ctrlMode))
+            {
+                tokens.Add($"Ctrl: {ctrlMode}");
+            }
+
+            if (onlyWithPorts)
+            {
+                tokens.Add("Only with ports");
+            }
+
+            if (onlyProblemTools)
+            {
+                tokens.Add("Only problem tools");
+            }
+
+            return tokens;
+        }
+    }
+
+    int ActiveAdvancedFilterCount =>
+        (string.IsNullOrWhiteSpace(selectedArea) ? 0 : 1) +
+        (string.IsNullOrWhiteSpace(selectedResType) ? 0 : 1) +
+        (string.IsNullOrWhiteSpace(portState) ? 0 : 1) +
+        (string.IsNullOrWhiteSpace(ctrlMode) ? 0 : 1) +
+        (onlyWithPorts ? 1 : 0) +
+        (onlyProblemTools ? 1 : 0);
+
+    string GetViewLabel()
+    {
+        if (ActiveFilterTokens.Count == 0)
+        {
+            return "All visible tools";
+        }
+
+        if (ActiveFilterTokens.Count <= 2)
+        {
+            return string.Join(" | ", ActiveFilterTokens);
+        }
+
+        return $"{ActiveFilterTokens[0]} + {ActiveFilterTokens.Count - 1} more";
+    }
+
+    string FormatRefreshTime(DateTime valueUtc)
+    {
+        if (valueUtc == default)
+        {
+            return "not yet";
+        }
+
+        return valueUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss");
+    }
+
+    IEnumerable<SummaryCard> SummaryCards(IReadOnlyCollection<MES.Dashboard.Application.Operations.Contracts.MesTool> tools)
+    {
+        yield return new("Visible tools", tools.Count.ToString(), "Current filtered fleet", string.Empty);
+        yield return new("Critical", tools.Count(t => GetToolSeverity(t) == ToolSeverity.Critical).ToString(), "Down, error, offline, or blocked", "is-critical");
+        yield return new("Attention", tools.Count(t => GetToolSeverity(t) == ToolSeverity.Attention).ToString(), "Waiting, local, or transfer-complete", "is-attention");
+        yield return new("Healthy", tools.Count(t => GetToolSeverity(t) == ToolSeverity.Healthy).ToString(), "Remote or idle tools", "is-healthy");
+        yield return new("Blocked ports", tools.Count(HasBlockedPort).ToString(), "Tools with at least one TB port", "is-critical");
+        yield return new("Active lots", tools.Count(HasActiveLots).ToString(), "Tools currently holding lot IDs", string.Empty);
+    }
+
+    IEnumerable<InsightCard> BuildInsights(IReadOnlyCollection<MES.Dashboard.Application.Operations.Contracts.MesTool> tools)
+    {
+        if (tools.Count == 0)
+        {
+            yield return new("Top area", "--", "No tools in the current view");
+            yield return new("Top type", "--", "No tools in the current view");
+            yield return new("Lot load", "--", "No tools in the current view");
+            yield return new("Blocked pressure", "--", "No tools in the current view");
+            yield break;
+        }
+
+        var topArea = tools
+            .Where(t => !string.IsNullOrWhiteSpace(t.AreaId))
+            .GroupBy(t => t.AreaId)
+            .OrderByDescending(g => g.Count())
+            .ThenBy(g => g.Key)
+            .FirstOrDefault();
+
+        var topType = tools
+            .Where(t => !string.IsNullOrWhiteSpace(t.ResType))
+            .GroupBy(t => t.ResType)
+            .OrderByDescending(g => g.Count())
+            .ThenBy(g => g.Key)
+            .FirstOrDefault();
+
+        var lotLoadRatio = tools.Count(HasActiveLots) / (double)tools.Count;
+        var blockedRatio = tools.Count(HasBlockedPort) / (double)tools.Count;
+
+        yield return new("Top area", topArea is null ? "--" : $"{topArea.Key} ({topArea.Count()})", "Largest concentration in the current filtered fleet");
+        yield return new("Top type", topType is null ? "--" : $"{topType.Key} ({topType.Count()})", "Most common equipment type in the current view");
+        yield return new("Lot load", $"{lotLoadRatio:P0}", "Share of visible tools currently carrying lots");
+        yield return new("Blocked pressure", $"{blockedRatio:P0}", "Share of visible tools with at least one blocked port");
+    }
+
+    IEnumerable<SectionMetricCard> BuildSectionMetrics(IReadOnlyCollection<MES.Dashboard.Application.Operations.Contracts.MesTool> tools)
+    {
+        var blockedTools = tools.Count(HasBlockedPort);
+        var activeLots = tools.Count(HasActiveLots);
+        var topArea = tools
+            .Where(t => !string.IsNullOrWhiteSpace(t.AreaId))
+            .GroupBy(t => t.AreaId)
+            .OrderByDescending(g => g.Count())
+            .ThenBy(g => g.Key)
+            .FirstOrDefault();
+        var topType = tools
+            .Where(t => !string.IsNullOrWhiteSpace(t.ResType))
+            .GroupBy(t => t.ResType)
+            .OrderByDescending(g => g.Count())
+            .ThenBy(g => g.Key)
+            .FirstOrDefault();
+
+        yield return new("Tools", tools.Count.ToString(), "Visible in this section");
+        yield return new("Blocked", blockedTools.ToString(), "Tools with TB port states");
+        yield return new("With lots", activeLots.ToString(), "Tools holding active lot IDs");
+        yield return new("Top area", topArea is null ? "--" : $"{topArea.Key} ({topArea.Count()})", "Highest concentration area");
+        yield return new("Top type", topType is null ? "--" : $"{topType.Key} ({topType.Count()})", "Most common equipment type");
+    }
+
+    IEnumerable<ToolSection> BuildSections(
+        List<MES.Dashboard.Application.Operations.Contracts.MesTool> criticalTools,
+        List<MES.Dashboard.Application.Operations.Contracts.MesTool> attentionTools,
+        List<MES.Dashboard.Application.Operations.Contracts.MesTool> healthyTools,
+        List<MES.Dashboard.Application.Operations.Contracts.MesTool> unknownTools)
+    {
+        yield return new("Critical", "Immediate operator or engineer attention required.", criticalTools.OrderBy(t => t.ResId).ToList(), "bg-red");
+        yield return new("Attention", "Waiting, local, or transition states that need monitoring.", attentionTools.OrderBy(t => t.ResId).ToList(), "bg-yellow text-dark");
+        yield return new("Healthy", "Remote and idle tools without obvious blocking conditions.", healthyTools.OrderBy(t => t.ResId).ToList(), "bg-green");
+        yield return new("Unknown", "State could not be classified from current MES fields.", unknownTools.OrderBy(t => t.ResId).ToList(), "bg-secondary");
+    }
+
+    private sealed record SummaryCard(string Label, string Value, string Description, string ValueClass);
+    private sealed record InsightCard(string Label, string Value, string Description);
+    private sealed record SectionMetricCard(string Label, string Value, string Description);
+    private sealed record ToolSection(string Title, string Description, IReadOnlyList<MES.Dashboard.Application.Operations.Contracts.MesTool> Tools, string BadgeClass);
+    private enum ToolSeverity { Critical, Attention, Healthy, Unknown }
+
+    static string ValueOrPlaceholder(string? value) => string.IsNullOrWhiteSpace(value) ? "--" : value;
+}

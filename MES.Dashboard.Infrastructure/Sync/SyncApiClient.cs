@@ -36,6 +36,29 @@ public sealed class SyncApiClient(
         }, cancellationToken);
     }
 
+    public Task<byte[]> PostBytesAsync<TRequest>(string relativePath, TRequest payload, CancellationToken cancellationToken = default)
+    {
+        return resilienceService.ExecuteAsync(relativePath, async ct =>
+        {
+            var token = await accessTokenProvider.GetAccessTokenAsync(ct);
+            using var request = new HttpRequestMessage(HttpMethod.Post, relativePath)
+            {
+                Content = JsonContent.Create(payload)
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            using var response = await _httpClient.SendAsync(request, ct);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var body = await response.Content.ReadAsStringAsync(ct);
+                throw new InvalidOperationException($"Sync API call failed ({(int)response.StatusCode}): {body}");
+            }
+
+            return await response.Content.ReadAsByteArrayAsync(ct);
+        }, cancellationToken);
+    }
+
     public Task<AttachmentChunkUploadResponseDto> UploadAttachmentChunkAsync(Guid attachmentId, long offset, byte[] buffer, int count, CancellationToken cancellationToken = default)
     {
         return resilienceService.ExecuteAsync("attachments.upload.chunk", async ct =>

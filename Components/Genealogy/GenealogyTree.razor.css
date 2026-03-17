@@ -1,0 +1,9 @@
+.genealogy-tree {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.genealogy-empty {
+    color: #64748b;
+}

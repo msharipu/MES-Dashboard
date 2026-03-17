@@ -1,0 +1,20 @@
+@using MES.Dashboard.Application.Operations.Genealogy.Contracts
+
+@if (Root is null)
+{
+    <div class="genealogy-empty">No genealogy tree is available.</div>
+}
+else
+{
+    <div class="genealogy-tree">
+        <GenealogyTreeNode Node="Root"
+                           SelectedNodeId="SelectedNodeId"
+                           OnSelect="OnSelect" />
+    </div>
+}
+
+@code {
+    [Parameter] public LotGenealogyNodeDto? Root { get; set; }
+    [Parameter] public string? SelectedNodeId { get; set; }
+    [Parameter] public EventCallback<LotGenealogyNodeDto> OnSelect { get; set; }
+}

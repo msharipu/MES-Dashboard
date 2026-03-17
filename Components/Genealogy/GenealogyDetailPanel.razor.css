@@ -1,0 +1,129 @@
+.genealogy-detail-empty {
+    color: #64748b;
+}
+
+.detail-hero {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.detail-pills,
+.timeline-meta,
+.timeline-body {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    align-items: center;
+}
+
+.detail-label {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 0.9rem;
+}
+
+.detail-card,
+.detail-list-card {
+    padding: 0.9rem 1rem;
+    border-radius: 18px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+}
+
+.detail-list-card {
+    margin-bottom: 0.9rem;
+}
+
+.detail-list-header {
+    font-weight: 700;
+    margin-bottom: 0.7rem;
+}
+
+.detail-list-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.35rem 0;
+}
+
+.detail-value,
+.timeline-empty {
+    color: #64748b;
+}
+
+.warning-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.65rem;
+}
+
+.warning-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.4rem 0.7rem;
+    border-radius: 999px;
+    background: #fff4d6;
+    color: #7c5100;
+    border: 1px solid #f4d48b;
+    font-size: 0.85rem;
+}
+
+.timeline-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+}
+
+.timeline-entry {
+    padding-top: 0.7rem;
+    border-top: 1px solid #e2e8f0;
+}
+
+.timeline-entry:first-child {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.timeline-code {
+    padding: 0.15rem 0.45rem;
+    border-radius: 999px;
+    background: #ede9fe;
+    color: #5b21b6;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.timeline-code-loss {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.timeline-code-adapt {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.timeline-qty-change {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.35rem;
+    color: #475569;
+}
+
+@media (max-width: 1100px) {
+    .detail-grid {
+        grid-template-columns: 1fr;
+    }
+}
