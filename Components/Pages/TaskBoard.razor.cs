@@ -9,7 +9,7 @@ using System.Text.Json;
 
 namespace MauiApp1.Components.Pages
 {
-    public partial class TaskBoard : IDisposable
+    public partial class TaskBoard : IAsyncDisposable
     {
         [Inject]
         public required TaskService TaskService { get; set; }
@@ -60,16 +60,27 @@ namespace MauiApp1.Components.Pages
         private string? viewerSrc;
         private string? viewerTitle;
         private Guid? expandedConflictId;
+        private bool conflictsCollapsed = true;
 
         private Guid? moveTaskId;
         private string? hoverCol;
         private bool showModal;
+        private bool showDiscardPrompt;
+        private bool isTaskModalEscapeRegistered;
+        private bool isDraggingTask;
+        private bool isTaskboardDragRegistered;
         private Guid? editingId;
+        private Guid? draggingTaskId;
         private TaskDraft draft = new();
+        private string modalBaselineState = string.Empty;
+        private TaskEditorMode? editorMode;
+        private ElementReference kanbanBoardRoot;
 
         private DotNetObjectReference<TaskBoard>? _dotnetRef;
 
         private bool IsMoveMode => moveTaskId != null;
+        private bool IsQuickAddMode => editorMode == TaskEditorMode.QuickAdd;
+        private bool IsDetailMode => editorMode == TaskEditorMode.Detail;
 
         private string MoveTaskTitle =>
             moveTaskId is null ? "" : (Tasks.FirstOrDefault(x => x.TaskId == moveTaskId.Value)?.Title ?? "");
@@ -128,11 +139,6 @@ namespace MauiApp1.Components.Pages
         {
             ApplyBoardPreset(activePresetKey);
             await ReloadTasksAsync();
-        }
-
-        public void Dispose()
-        {
-            _dotnetRef?.Dispose();
         }
 
         private async Task ReloadTasksAsync()
@@ -224,6 +230,11 @@ namespace MauiApp1.Components.Pages
         private void ToggleConflictDetails(Guid conflictId)
         {
             expandedConflictId = expandedConflictId == conflictId ? null : conflictId;
+        }
+
+        private void ToggleConflicts()
+        {
+            conflictsCollapsed = !conflictsCollapsed;
         }
 
         private async Task ResolveKeepMineAsync(Guid conflictId)
@@ -407,18 +418,7 @@ namespace MauiApp1.Components.Pages
         private async Task MoveTo(string colKey)
         {
             if (moveTaskId is null) return;
-
-            var t = Tasks.FirstOrDefault(x => x.TaskId == moveTaskId.Value);
-            if (t is null)
-            {
-                moveTaskId = null;
-                return;
-            }
-
-            t.Status = colKey;
-            await TaskService.UpdateTaskAsync(t, currentUser);
-            moveTaskId = null;
-            await ReloadTasksAsync();
+            await MoveTaskAsync(moveTaskId.Value, colKey, clearManualSelection: true);
         }
 
         private void OpenNewTask() => OpenNewTask("backlog");
@@ -445,6 +445,9 @@ namespace MauiApp1.Components.Pages
             };
             ApplyTemplate(draft.TemplateKey);
             showModal = true;
+            showDiscardPrompt = false;
+            editorMode = TaskEditorMode.QuickAdd;
+            modalBaselineState = CaptureDraftState();
         }
 
         private async Task OpenEdit(Guid id)
@@ -476,12 +479,50 @@ namespace MauiApp1.Components.Pages
 
             taskActivity = await TaskService.GetTaskActivityAsync(id);
             showModal = true;
+            showDiscardPrompt = false;
+            editorMode = TaskEditorMode.Detail;
+            modalBaselineState = CaptureDraftState();
         }
 
         private void CloseModal()
         {
             showModal = false;
+            showDiscardPrompt = false;
             editingId = null;
+            editorMode = null;
+            modalBaselineState = string.Empty;
+        }
+
+        private void OpenFullTaskEditor()
+        {
+            editorMode = TaskEditorMode.Detail;
+            showDiscardPrompt = false;
+        }
+
+        private void RequestCloseModal()
+        {
+            if (!showModal)
+            {
+                return;
+            }
+
+            if (IsDraftDirty())
+            {
+                showDiscardPrompt = true;
+                return;
+            }
+
+            CloseModal();
+        }
+
+        private void KeepEditing()
+        {
+            showDiscardPrompt = false;
+        }
+
+        private void DiscardAndCloseModal()
+        {
+            CloseModal();
         }
 
         private async Task SaveTask()
@@ -627,16 +668,46 @@ namespace MauiApp1.Components.Pages
                 _dotnetRef = DotNetObjectReference.Create(this);
             }
 
-            if (showModal && !_notesPasteBound)
+            if (showModal && IsDetailMode && !_notesPasteBound)
             {
                 await JS.InvokeVoidAsync("taskboardPaste.initForElement", "tb-notes", _dotnetRef);
                 _notesPasteBound = true;
             }
 
-            if (!showModal && _notesPasteBound)
+            if ((!showModal || !IsDetailMode) && _notesPasteBound)
             {
                 _notesPasteBound = false;
             }
+
+            if (showModal && !isTaskModalEscapeRegistered)
+            {
+                await JS.InvokeVoidAsync("taskboardModal.registerEscape", _dotnetRef);
+                isTaskModalEscapeRegistered = true;
+            }
+
+            if (!showModal && isTaskModalEscapeRegistered)
+            {
+                await JS.InvokeVoidAsync("taskboardModal.unregisterEscape");
+                isTaskModalEscapeRegistered = false;
+            }
+
+            if (!isTaskboardDragRegistered)
+            {
+                await JS.InvokeVoidAsync("taskboardDrag.init", kanbanBoardRoot, _dotnetRef);
+                isTaskboardDragRegistered = true;
+            }
+            else
+            {
+                await JS.InvokeVoidAsync("taskboardDrag.refresh", kanbanBoardRoot);
+            }
+        }
+
+        [JSInvokable]
+        public Task RequestCloseTaskModalFromJs()
+        {
+            RequestCloseModal();
+            StateHasChanged();
+            return Task.CompletedTask;
         }
 
         [JSInvokable]
@@ -697,6 +768,7 @@ namespace MauiApp1.Components.Pages
                 draft.Attachments.Add(a);
             }
 
+            showDiscardPrompt = false;
             StateHasChanged();
         }
 
@@ -719,6 +791,109 @@ namespace MauiApp1.Components.Pages
             }
         }
 
+        [JSInvokable]
+        public async Task OnTaskDragStateChanged(string? taskId, bool isActive)
+        {
+            draggingTaskId = Guid.TryParse(taskId, out var parsedTaskId) ? parsedTaskId : null;
+            isDraggingTask = isActive;
+
+            if (isActive && draggingTaskId.HasValue)
+            {
+                moveTaskId = draggingTaskId.Value;
+            }
+            else if (!isActive)
+            {
+                moveTaskId = null;
+            }
+
+            hoverCol = null;
+            await InvokeAsync(StateHasChanged);
+        }
+
+        [JSInvokable]
+        public async Task OnTaskDroppedFromJs(string taskId, string columnKey)
+        {
+            if (!Guid.TryParse(taskId, out var parsedTaskId))
+            {
+                return;
+            }
+
+            draggingTaskId = null;
+            isDraggingTask = false;
+            hoverCol = null;
+            await MoveTaskAsync(parsedTaskId, columnKey, clearManualSelection: true);
+            await InvokeAsync(StateHasChanged);
+        }
+
+        private async Task MoveTaskAsync(Guid taskId, string colKey, bool clearManualSelection)
+        {
+            var task = Tasks.FirstOrDefault(x => x.TaskId == taskId);
+            if (task is null)
+            {
+                if (clearManualSelection)
+                {
+                    moveTaskId = null;
+                }
+
+                return;
+            }
+
+            if (string.Equals(task.Status, colKey, StringComparison.OrdinalIgnoreCase))
+            {
+                if (clearManualSelection)
+                {
+                    moveTaskId = null;
+                }
+
+                return;
+            }
+
+            task.Status = colKey;
+            await TaskService.UpdateTaskAsync(task, currentUser);
+
+            if (clearManualSelection)
+            {
+                moveTaskId = null;
+            }
+
+            await ReloadTasksAsync();
+        }
+
+        private bool IsDraftDirty()
+        {
+            return !string.Equals(modalBaselineState, CaptureDraftState(), StringComparison.Ordinal);
+        }
+
+        private string CaptureDraftState()
+        {
+            return JsonSerializer.Serialize(new
+            {
+                draft.TemplateKey,
+                draft.Title,
+                draft.Type,
+                draft.Category,
+                draft.Priority,
+                draft.Owner,
+                draft.Team,
+                draft.Shift,
+                draft.ToolId,
+                draft.LotId,
+                draft.Notes,
+                draft.Status,
+                draft.DueAt,
+                Attachments = draft.Attachments
+                    .Select(attachment => new
+                    {
+                        attachment.AttachmentId,
+                        attachment.FileName,
+                        attachment.StoragePath,
+                        attachment.SizeBytes
+                    })
+                    .OrderBy(attachment => attachment.StoragePath, StringComparer.OrdinalIgnoreCase)
+                    .ToList()
+            });
+        }
+
         private static string FormatBytes(long bytes)
         {
             if (bytes < 1024) return $"{bytes} B";
@@ -739,6 +914,33 @@ namespace MauiApp1.Components.Pages
             showImageViewer = false;
             viewerSrc = null;
             viewerTitle = null;
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            if (isTaskModalEscapeRegistered)
+            {
+                try
+                {
+                    await JS.InvokeVoidAsync("taskboardModal.unregisterEscape");
+                }
+                catch
+                {
+                }
+            }
+
+            if (isTaskboardDragRegistered)
+            {
+                try
+                {
+                    await JS.InvokeVoidAsync("taskboardDrag.dispose");
+                }
+                catch
+                {
+                }
+            }
+
+            _dotnetRef?.Dispose();
         }
 
         private static TaskAttachment CloneAttachment(TaskAttachment source)
@@ -875,12 +1077,51 @@ namespace MauiApp1.Components.Pages
             }
         }
 
+        private string GetTaskModalDialogClass()
+        {
+            return IsQuickAddMode
+                ? "modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable taskboard-task-modal taskboard-task-modal-quick"
+                : "modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable taskboard-task-modal taskboard-task-modal-detail";
+        }
+
+        private string GetTaskModalTitle()
+        {
+            if (editingId is not null)
+            {
+                return "Task Details";
+            }
+
+            return IsQuickAddMode ? "Quick Add Task" : "New Task";
+        }
+
+        private string GetTaskModalSubtitle()
+        {
+            if (editingId is not null)
+            {
+                return "Use the full workspace for notes, attachments, and handoff history.";
+            }
+
+            return IsQuickAddMode
+                ? "Capture the essentials fast. Open the full editor only when you need more detail."
+                : "Add deeper context, attachments, and handoff information before saving.";
+        }
+
+        private string GetPrimarySaveLabel()
+        {
+            return editingId is null ? "Create task" : "Save changes";
+        }
+
         private sealed record KanbanColumn(string Key, string Title, string Color);
         private sealed record BoardPreset(string Key, string Label, string Description);
         private sealed record BoardSummaryCard(string Label, string Value, string Description);
         private sealed record TaskTemplateDefinition(string Key, string Label, string DefaultTitle, string Type, string Category, string Team, string Priority, int DefaultDueHours, string DefaultNotes);
         private sealed record ConflictDetails(string OperationLabel, IReadOnlyList<ConflictFieldRow> Rows, IReadOnlyList<string> ConflictFields, string? ServerRowVersion);
         private sealed record ConflictFieldRow(string Label, string LocalValue, string ServerValue, bool IsConflicted, bool IsDifferent = true);
+        private enum TaskEditorMode
+        {
+            QuickAdd,
+            Detail
+        }
 
         private sealed class TaskDraft
         {

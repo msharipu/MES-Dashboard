@@ -4470,3 +4470,9 @@
 2026-03-17 11:18:53.070 +08:00 [Debug] MES.SyncApi.Services.Genealogy.GenealogyEnrichmentService: Genealogy enrichment leaving node. LotId=P260600013.04 OperId=41170 TimelineIncluded=True TimelineSectionCount=12 DurationMs=153
 2026-03-17 11:18:53.072 +08:00 [Information] MES.SyncApi.Services.Genealogy.GenealogyEnrichmentService: Genealogy enrichment completed. ResolvedLotId=P260600013.04 TimelineIncluded=True TimelineSectionCount=12 DurationMs=156
 2026-03-17 11:18:53.074 +08:00 [Information] MES.SyncApi.Services.Genealogy.GenealogyTraversalService: Genealogy tree built. SearchType=LotId SearchValue=P260600013.04 ResolvedLotId=P260600013.04 NodeCount=12 WarningCount=12 DurationMs=3815
+
+===== Genealogy debug session started 2026-03-17 13:44:13.738 +08:00 =====
+
+===== Genealogy debug session started 2026-03-17 14:02:32.463 +08:00 =====
+
+===== Genealogy debug session started 2026-03-17 14:08:18.767 +08:00 =====
