@@ -193,9 +193,17 @@ public sealed class SyncTelemetrySnapshot
     public bool CircuitOpen { get; set; }
     public DateTime? CircuitOpenedUntilUtc { get; set; }
     public double LastRunDurationMs { get; set; }
+    public double LastPushDurationMs { get; set; }
+    public double LastPullDurationMs { get; set; }
     public double LastHttpLatencyMs { get; set; }
     public DateTime? LastSuccessfulRunUtc { get; set; }
+    public DateTime? LastSuccessfulPushUtc { get; set; }
+    public DateTime? LastSuccessfulPullUtc { get; set; }
     public DateTime? LastFailedRunUtc { get; set; }
+    public int SkippedTaskDeltaCount { get; set; }
+    public int SkippedAttachmentDeltaCount { get; set; }
+    public int SkippedTaskTombstoneCount { get; set; }
+    public int SkippedAttachmentTombstoneCount { get; set; }
     public string? LastErrorSummary { get; set; }
 }
 

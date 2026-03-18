@@ -110,7 +110,8 @@ Implemented:
   - In Progress
   - Waiting
   - Done
-- drag/drop or move-style workflow transitions
+- JS-managed kanban drag/drop with .NET-backed status update
+- manual move fallback path
 - assign-to-me action
 - delete task action
 
@@ -133,17 +134,26 @@ Current task data captured in the system includes:
 #### Task Editing
 Implemented:
 - floating new-task action
-- create task modal
-- edit task modal
+- quick-add task flow for fast entry
+- full task detail editor for richer note/attachment work
 - load existing task details
 - save changes and persist them locally
+- modal safety guard with `Esc` handling and unsaved-change prompt
 
 #### Filtering and Search
 Implemented:
 - text search
-- category filter
-- team filter
-- shift filter
+- compact top toolbar for common filters:
+  - search
+  - owner
+  - priority
+  - view preset
+- advanced filters behind a secondary "more filters" section for:
+  - category
+  - team
+  - shift
+  - type
+  - due-in-hours
 - overdue filter
 - unassigned filter
 - role-based board presets for:
@@ -163,6 +173,8 @@ Implemented:
   - personal queue count
   - average completion cycle time for completed tasks with local history
 - template-driven task draft prefills for common work patterns such as hold disposition, tool recovery, data recovery, and shift handoff
+- compact card hierarchy with stronger due-state emphasis and handoff-note preview
+- collapsible sync-conflict inbox moved below the board so the kanban remains the primary surface
 
 ### 4. Task Activity and Audit Features
 Implemented:
@@ -280,11 +292,22 @@ Implemented:
 - client sync telemetry collection
 - queue depth tracking
 - sync latency tracking
+- separate push and pull timing capture
+- skipped pull-apply item diagnostics for tasks, attachments, and tombstones
 - conflict/rejection metrics
 - server telemetry collection
 - sync runbook documentation
 - rollout plan documentation
 - load/failure scripts for sync scenarios
+
+Current diagnostics UX includes:
+- last successful sync
+- last successful push
+- last successful pull
+- outbox, attachment queue, and conflict depth
+- pull-apply skip counts
+- last run, push, pull, and HTTP latency values
+- last recorded sync failure summary
 
 ### 13. Test Coverage Features
 Implemented test layers:

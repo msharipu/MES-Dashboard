@@ -45,5 +45,19 @@ public sealed class StartupStateService
         NotifyChanged();
     }
 
-    private void NotifyChanged() => Changed?.Invoke();
+    private void NotifyChanged()
+    {
+        if (Changed is null)
+        {
+            return;
+        }
+
+        if (MainThread.IsMainThread)
+        {
+            Changed.Invoke();
+            return;
+        }
+
+        MainThread.BeginInvokeOnMainThread(() => Changed?.Invoke());
+    }
 }

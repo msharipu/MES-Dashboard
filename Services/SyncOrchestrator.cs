@@ -52,18 +52,58 @@ public sealed class SyncOrchestrator(
         var stopwatch = Stopwatch.StartNew();
         try
         {
+            logger.LogInformation("Sync run started.");
             await syncQueueMetricsService.RefreshAsync(cancellationToken);
-            await syncPushProcessor.ProcessPendingAsync(cancellationToken);
+
+            var pushStopwatch = Stopwatch.StartNew();
+            try
+            {
+                await syncPushProcessor.ProcessPendingAsync(cancellationToken);
+                pushStopwatch.Stop();
+                telemetryService.RecordPush(pushStopwatch.Elapsed, success: true);
+                logger.LogInformation("Sync push completed in {DurationMs} ms.", pushStopwatch.Elapsed.TotalMilliseconds);
+            }
+            catch
+            {
+                pushStopwatch.Stop();
+                telemetryService.RecordPush(pushStopwatch.Elapsed, success: false);
+                throw;
+            }
+
+            var attachmentUploadStopwatch = Stopwatch.StartNew();
             await attachmentSyncService.ProcessPendingAsync(cancellationToken);
-            await syncPullProcessor.PullAndApplyAsync(cancellationToken);
+            attachmentUploadStopwatch.Stop();
+            logger.LogInformation("Attachment sync pass 1 completed in {DurationMs} ms.", attachmentUploadStopwatch.Elapsed.TotalMilliseconds);
+
+            var pullStopwatch = Stopwatch.StartNew();
+            try
+            {
+                await syncPullProcessor.PullAndApplyAsync(cancellationToken);
+                pullStopwatch.Stop();
+                telemetryService.RecordPull(pullStopwatch.Elapsed, success: true);
+                logger.LogInformation("Sync pull/apply completed in {DurationMs} ms.", pullStopwatch.Elapsed.TotalMilliseconds);
+            }
+            catch
+            {
+                pullStopwatch.Stop();
+                telemetryService.RecordPull(pullStopwatch.Elapsed, success: false);
+                throw;
+            }
+
+            var attachmentDownloadStopwatch = Stopwatch.StartNew();
             await attachmentSyncService.ProcessPendingAsync(cancellationToken);
+            attachmentDownloadStopwatch.Stop();
+            logger.LogInformation("Attachment sync pass 2 completed in {DurationMs} ms.", attachmentDownloadStopwatch.Elapsed.TotalMilliseconds);
+
             await syncQueueMetricsService.RefreshAsync(cancellationToken);
             stopwatch.Stop();
             telemetryService.RecordRun(stopwatch.Elapsed, success: true);
+            logger.LogInformation("Sync run completed in {DurationMs} ms.", stopwatch.Elapsed.TotalMilliseconds);
         }
         catch (Exception ex)
         {
             stopwatch.Stop();
+            logger.LogError(ex, "Sync run failed after {DurationMs} ms.", stopwatch.Elapsed.TotalMilliseconds);
             telemetryService.RecordRun(stopwatch.Elapsed, success: false, ex.Message);
             throw;
         }

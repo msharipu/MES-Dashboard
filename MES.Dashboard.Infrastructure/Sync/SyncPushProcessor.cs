@@ -4,6 +4,7 @@ using MES.Dashboard.Application.Sync.Contracts;
 using MES.Dashboard.Application.Tasks.Contracts;
 using MES.Dashboard.Infrastructure.Persistence;
 using MES.Dashboard.Infrastructure.Persistence.Models;
+using Microsoft.Extensions.Logging;
 
 namespace MES.Dashboard.Infrastructure.Sync;
 
@@ -12,7 +13,8 @@ public sealed class SyncPushProcessor(
     SyncFeatureOptions options,
     IConflictInboxService conflictInboxService,
     ISyncApiClient syncApiClient,
-    ISyncTelemetryService telemetryService) : ISyncPushProcessor
+    ISyncTelemetryService telemetryService,
+    ILogger<SyncPushProcessor> logger) : ISyncPushProcessor
 {
     public async Task ProcessPendingAsync(CancellationToken cancellationToken = default)
     {
@@ -29,6 +31,7 @@ public sealed class SyncPushProcessor(
 
             if (outboxItems.Count == 0)
             {
+                logger.LogDebug("Sync push found no pending outbox items.");
                 return;
             }
 
@@ -44,6 +47,14 @@ public sealed class SyncPushProcessor(
                 "api/v1/sync/push",
                 request,
                 cancellationToken);
+
+            logger.LogInformation(
+                "Sync push processed batch {BatchId}. Requested={Requested} Applied={Applied} Conflict={Conflicts} Rejected={Rejected}",
+                request.BatchId,
+                outboxItems.Count,
+                response.Results.Count(x => x.Outcome == "Applied"),
+                response.Results.Count(x => x.Outcome == "Conflict"),
+                response.Results.Count(x => x.Outcome == "Rejected"));
 
             await conn.RunInTransactionAsync(sqlConn =>
             {

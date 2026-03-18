@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using MauiApp1;
+using MauiApp1.Components.TaskBoard;
 using MauiApp1.Models;
 using MauiApp1.Services;
 using MES.Dashboard.Application.Sync.Contracts;
@@ -132,6 +133,13 @@ namespace MauiApp1.Components.Pages
             );
 
         private IEnumerable<BoardSummaryCard> SummaryCards => BuildBoardSummaryCards();
+        private IReadOnlyList<TaskBoardConflictViewModel> ConflictItems => openConflicts
+            .Select(conflict => new TaskBoardConflictViewModel(
+                conflict,
+                GetConflictDetails(conflict),
+                GetConflictSummary(conflict),
+                expandedConflictId == conflict.ConflictId))
+            .ToList();
 
         private BoardPreset? ActivePreset => BoardPresets.FirstOrDefault(x => x.Key == activePresetKey);
 
@@ -1112,11 +1120,7 @@ namespace MauiApp1.Components.Pages
         }
 
         private sealed record KanbanColumn(string Key, string Title, string Color);
-        private sealed record BoardPreset(string Key, string Label, string Description);
-        private sealed record BoardSummaryCard(string Label, string Value, string Description);
         private sealed record TaskTemplateDefinition(string Key, string Label, string DefaultTitle, string Type, string Category, string Team, string Priority, int DefaultDueHours, string DefaultNotes);
-        private sealed record ConflictDetails(string OperationLabel, IReadOnlyList<ConflictFieldRow> Rows, IReadOnlyList<string> ConflictFields, string? ServerRowVersion);
-        private sealed record ConflictFieldRow(string Label, string LocalValue, string ServerValue, bool IsConflicted, bool IsDifferent = true);
         private enum TaskEditorMode
         {
             QuickAdd,

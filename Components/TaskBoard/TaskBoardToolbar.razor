@@ -1,0 +1,241 @@
+<section class="taskboard-shell">
+    <div class="taskboard-hero mb-3">
+        <div>
+            <div class="taskboard-kicker">Operations Hub</div>
+            <h1>Task Board</h1>
+            <p>Keep the board focused on movement and handoff. Filters and conflicts stay available without overpowering the queue.</p>
+        </div>
+        <div class="taskboard-hero-actions">
+            <div class="taskboard-signed-in">Signed in as <strong>@CurrentUser</strong></div>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button"
+                        class="btn btn-outline-primary"
+                        disabled="@SyncInProgress"
+                        @onclick="OnSyncNow">
+                    <i class="ti ti-refresh me-1"></i>
+                    @(SyncInProgress ? "Syncing..." : "Sync now")
+                </button>
+                <button type="button" class="btn btn-primary" @onclick="OnOpenNewTask">
+                    <i class="ti ti-plus me-1"></i>
+                    New task
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="taskboard-toolbar card mb-3">
+        <div class="card-body d-flex flex-column gap-3">
+            <div class="toolbar-row">
+                <div class="toolbar-search">
+                    <label class="form-label">Search</label>
+                    <div class="input-icon">
+                        <span class="input-icon-addon"><i class="ti ti-search"></i></span>
+                        <input class="form-control"
+                               placeholder="Search title / tool / lot / owner"
+                               @bind:get="Search"
+                               @bind:set="OnSearchChanged" />
+                    </div>
+                </div>
+
+                <div class="toolbar-field">
+                    <label class="form-label">Owner</label>
+                    <select class="form-select" @bind:get="Owner" @bind:set="OnOwnerChanged">
+                        <option value="">All</option>
+                        @foreach (var item in Owners)
+                        {
+                            <option value="@item">@item</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="toolbar-field">
+                    <label class="form-label">Priority</label>
+                    <select class="form-select" @bind:get="Priority" @bind:set="OnPriorityChanged">
+                        <option value="">All</option>
+                        <option value="P0">P0</option>
+                        <option value="P1">P1</option>
+                        <option value="P2">P2</option>
+                        <option value="P3">P3</option>
+                    </select>
+                </div>
+
+                <div class="toolbar-field">
+                    <label class="form-label">View</label>
+                    <select class="form-select" value="@ActivePresetKey" @onchange="OnPresetChanged">
+                        @foreach (var preset in BoardPresets)
+                        {
+                            <option value="@preset.Key">@preset.Label</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div class="toolbar-row toolbar-actions">
+                <div class="toolbar-summary">
+                    <span class="summary-pill">Showing <strong>@VisibleTaskCount</strong> tasks</span>
+                    <span class="summary-pill">View: <strong>@(ActivePreset?.Label ?? "Custom")</strong></span>
+                    <span class="summary-pill">Conflicts <strong>@OpenConflictCount</strong></span>
+                </div>
+
+                <button type="button"
+                        class="btn btn-sm btn-outline-secondary"
+                        @onclick="OnToggleFilters">
+                    <i class="ti @(FiltersCollapsed ? "ti-adjustments-horizontal" : "ti-adjustments-off") me-1"></i>
+                    @(FiltersCollapsed ? "More filters" : "Hide filters")
+                </button>
+            </div>
+
+            <div class="collapse-panel @(FiltersCollapsed ? "is-collapsed" : "is-open")">
+                <div class="advanced-filter-grid">
+                    <div>
+                        <label class="form-label">Type</label>
+                        <select class="form-select" @bind:get="Type" @bind:set="OnTypeChanged">
+                            <option value="">All</option>
+                            @foreach (var item in Types)
+                            {
+                                <option value="@item">@item</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="form-label">Category</label>
+                        <select class="form-select" @bind:get="Category" @bind:set="OnCategoryChanged">
+                            <option value="">All</option>
+                            @foreach (var item in Categories)
+                            {
+                                <option value="@item">@item</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="form-label">Team</label>
+                        <select class="form-select" @bind:get="Team" @bind:set="OnTeamChanged">
+                            <option value="">All</option>
+                            @foreach (var item in Teams)
+                            {
+                                <option value="@item">@item</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="form-label">Shift</label>
+                        <select class="form-select" @bind:get="Shift" @bind:set="OnShiftChanged">
+                            <option value="">All</option>
+                            @foreach (var item in Shifts)
+                            {
+                                <option value="@item">@item</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="form-label">Due in (hrs)</label>
+                        <select class="form-select" @bind:get="DueInHours" @bind:set="OnDueInHoursChanged">
+                            <option value="0">Off</option>
+                            <option value="2">2</option>
+                            <option value="4">4</option>
+                            <option value="8">8</option>
+                            <option value="24">24</option>
+                        </select>
+                    </div>
+
+                    <div class="advanced-filter-checks">
+                        <label class="form-check">
+                            <input class="form-check-input" type="checkbox" @bind:get="OnlyUnassigned" @bind:set="OnOnlyUnassignedChanged" />
+                            <span class="form-check-label">Unassigned only</span>
+                        </label>
+                        <label class="form-check">
+                            <input class="form-check-input" type="checkbox" @bind:get="OnlyOverdue" @bind:set="OnOnlyOverdueChanged" />
+                            <span class="form-check-label">Overdue only</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3 collaboration-hub">
+        <div class="card-body d-flex flex-column gap-3">
+            <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
+                <div>
+                    <div class="text-secondary text-uppercase small fw-semibold">Board View</div>
+                    <div class="fw-bold">@(ActivePreset?.Label ?? "Custom")</div>
+                    <div class="text-secondary small">@(ActivePreset?.Description ?? "Custom filter combination")</div>
+                </div>
+            </div>
+
+            <div class="board-summary-grid">
+                @foreach (var card in SummaryCards)
+                {
+                    <div class="summary-card">
+                        <div class="summary-card-label">@card.Label</div>
+                        <div class="summary-card-value">@card.Value</div>
+                        <div class="summary-card-meta">@card.Description</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</section>
+
+@code {
+    [Parameter] public string CurrentUser { get; set; } = string.Empty;
+    [Parameter] public bool SyncInProgress { get; set; }
+    [Parameter] public EventCallback OnSyncNow { get; set; }
+    [Parameter] public EventCallback OnOpenNewTask { get; set; }
+
+    [Parameter] public string Search { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> SearchChanged { get; set; }
+    [Parameter] public string Owner { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> OwnerChanged { get; set; }
+    [Parameter] public string Priority { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> PriorityChanged { get; set; }
+    [Parameter] public string Type { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> TypeChanged { get; set; }
+    [Parameter] public string Category { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> CategoryChanged { get; set; }
+    [Parameter] public string Team { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> TeamChanged { get; set; }
+    [Parameter] public string Shift { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> ShiftChanged { get; set; }
+    [Parameter] public bool OnlyUnassigned { get; set; }
+    [Parameter] public EventCallback<bool> OnlyUnassignedChanged { get; set; }
+    [Parameter] public bool OnlyOverdue { get; set; }
+    [Parameter] public EventCallback<bool> OnlyOverdueChanged { get; set; }
+    [Parameter] public int DueInHours { get; set; }
+    [Parameter] public EventCallback<int> DueInHoursChanged { get; set; }
+
+    [Parameter] public bool FiltersCollapsed { get; set; }
+    [Parameter] public EventCallback OnToggleFilters { get; set; }
+    [Parameter] public int VisibleTaskCount { get; set; }
+    [Parameter] public int OpenConflictCount { get; set; }
+    [Parameter] public string ActivePresetKey { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> ActivePresetKeyChanged { get; set; }
+    [Parameter] public BoardPreset? ActivePreset { get; set; }
+    [Parameter] public IReadOnlyList<BoardPreset> BoardPresets { get; set; } = Array.Empty<BoardPreset>();
+    [Parameter] public IEnumerable<string> Owners { get; set; } = Array.Empty<string>();
+    [Parameter] public IReadOnlyList<string> Types { get; set; } = Array.Empty<string>();
+    [Parameter] public IReadOnlyList<string> Categories { get; set; } = Array.Empty<string>();
+    [Parameter] public IReadOnlyList<string> Teams { get; set; } = Array.Empty<string>();
+    [Parameter] public IReadOnlyList<string> Shifts { get; set; } = Array.Empty<string>();
+    [Parameter] public IEnumerable<BoardSummaryCard> SummaryCards { get; set; } = Array.Empty<BoardSummaryCard>();
+
+    private Task OnSearchChanged(string value) => SearchChanged.InvokeAsync(value);
+    private Task OnOwnerChanged(string value) => OwnerChanged.InvokeAsync(value);
+    private Task OnPriorityChanged(string value) => PriorityChanged.InvokeAsync(value);
+    private Task OnTypeChanged(string value) => TypeChanged.InvokeAsync(value);
+    private Task OnCategoryChanged(string value) => CategoryChanged.InvokeAsync(value);
+    private Task OnTeamChanged(string value) => TeamChanged.InvokeAsync(value);
+    private Task OnShiftChanged(string value) => ShiftChanged.InvokeAsync(value);
+    private Task OnOnlyUnassignedChanged(bool value) => OnlyUnassignedChanged.InvokeAsync(value);
+    private Task OnOnlyOverdueChanged(bool value) => OnlyOverdueChanged.InvokeAsync(value);
+    private Task OnDueInHoursChanged(int value) => DueInHoursChanged.InvokeAsync(value);
+
+    private Task OnPresetChanged(ChangeEventArgs args)
+    {
+        return ActivePresetKeyChanged.InvokeAsync(args.Value?.ToString() ?? ActivePresetKey);
+    }
+}

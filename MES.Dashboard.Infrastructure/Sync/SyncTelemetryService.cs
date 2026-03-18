@@ -66,6 +66,32 @@ public sealed class SyncTelemetryService : ISyncTelemetryService, IDisposable
         _snapshot.LastErrorSummary = errorSummary;
     }
 
+    public void RecordPush(TimeSpan duration, bool success)
+    {
+        _snapshot.LastPushDurationMs = duration.TotalMilliseconds;
+        if (success)
+        {
+            _snapshot.LastSuccessfulPushUtc = DateTime.UtcNow;
+        }
+    }
+
+    public void RecordPull(TimeSpan duration, bool success)
+    {
+        _snapshot.LastPullDurationMs = duration.TotalMilliseconds;
+        if (success)
+        {
+            _snapshot.LastSuccessfulPullUtc = DateTime.UtcNow;
+        }
+    }
+
+    public void RecordSkippedItems(int skippedTaskDeltas, int skippedAttachmentDeltas, int skippedTaskTombstones, int skippedAttachmentTombstones)
+    {
+        _snapshot.SkippedTaskDeltaCount = skippedTaskDeltas;
+        _snapshot.SkippedAttachmentDeltaCount = skippedAttachmentDeltas;
+        _snapshot.SkippedTaskTombstoneCount = skippedTaskTombstones;
+        _snapshot.SkippedAttachmentTombstoneCount = skippedAttachmentTombstones;
+    }
+
     public void RecordHttpLatency(string operationName, TimeSpan latency, bool success)
     {
         _httpLatencyMs.Record(latency.TotalMilliseconds, new KeyValuePair<string, object?>("operation", operationName),
@@ -114,9 +140,17 @@ public sealed class SyncTelemetryService : ISyncTelemetryService, IDisposable
             CircuitOpen = _snapshot.CircuitOpen,
             CircuitOpenedUntilUtc = _snapshot.CircuitOpenedUntilUtc,
             LastRunDurationMs = _snapshot.LastRunDurationMs,
+            LastPushDurationMs = _snapshot.LastPushDurationMs,
+            LastPullDurationMs = _snapshot.LastPullDurationMs,
             LastHttpLatencyMs = _snapshot.LastHttpLatencyMs,
             LastSuccessfulRunUtc = _snapshot.LastSuccessfulRunUtc,
+            LastSuccessfulPushUtc = _snapshot.LastSuccessfulPushUtc,
+            LastSuccessfulPullUtc = _snapshot.LastSuccessfulPullUtc,
             LastFailedRunUtc = _snapshot.LastFailedRunUtc,
+            SkippedTaskDeltaCount = _snapshot.SkippedTaskDeltaCount,
+            SkippedAttachmentDeltaCount = _snapshot.SkippedAttachmentDeltaCount,
+            SkippedTaskTombstoneCount = _snapshot.SkippedTaskTombstoneCount,
+            SkippedAttachmentTombstoneCount = _snapshot.SkippedAttachmentTombstoneCount,
             LastErrorSummary = _snapshot.LastErrorSummary
         };
     }

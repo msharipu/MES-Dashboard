@@ -3,6 +3,7 @@ using MES.Dashboard.Application.Interfaces.Services;
 using MES.Dashboard.Application.Sync.Contracts;
 using MES.Dashboard.Infrastructure.Persistence;
 using MES.Dashboard.Infrastructure.Persistence.Models;
+using Microsoft.Extensions.Logging;
 
 namespace MES.Dashboard.Infrastructure.Sync;
 
@@ -11,7 +12,9 @@ public sealed class SyncPullProcessor(
     SyncFeatureOptions options,
     IAppDataPathProvider appDataPathProvider,
     ISyncApiClient syncApiClient,
-    ISyncCursorService syncCursorService) : ISyncPullProcessor
+    ISyncCursorService syncCursorService,
+    ISyncTelemetryService telemetryService,
+    ILogger<SyncPullProcessor> logger) : ISyncPullProcessor
 {
     private const string CursorKey = "sync.tasks.cursor";
 
@@ -19,6 +22,10 @@ public sealed class SyncPullProcessor(
     {
         var conn = await databaseService.GetConnectionAsync();
         var cursor = await syncCursorService.GetAsync(CursorKey, cancellationToken) ?? "0";
+        var skippedTaskDeltas = 0;
+        var skippedAttachmentDeltas = 0;
+        var skippedTaskTombstones = 0;
+        var skippedAttachmentTombstones = 0;
 
         while (true)
         {
@@ -33,35 +40,47 @@ public sealed class SyncPullProcessor(
                 pullRequest,
                 cancellationToken);
 
+            var filesPendingDelete = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
             await conn.RunInTransactionAsync(sqlConn =>
             {
-                ApplyTaskDeltas(sqlConn, pullResponse.Tasks);
+                ApplyTaskDeltas(sqlConn, pullResponse.Tasks, ref skippedTaskDeltas);
 
                 if (options.AttachmentSyncEnabled)
                 {
-                    ApplyAttachmentDeltas(sqlConn, pullResponse.Attachments);
+                    ApplyAttachmentDeltas(sqlConn, pullResponse.Attachments, ref skippedAttachmentDeltas);
                 }
 
-                ApplyTaskTombstones(sqlConn, pullResponse.Tombstones.Where(t => t.EntityType == "Task"));
-                ApplyAttachmentTombstones(sqlConn, pullResponse.Tombstones.Where(t => t.EntityType == "Attachment"));
+                ApplyTaskTombstones(sqlConn, pullResponse.Tombstones.Where(t => t.EntityType == "Task"), filesPendingDelete, ref skippedTaskTombstones);
+                ApplyAttachmentTombstones(sqlConn, pullResponse.Tombstones.Where(t => t.EntityType == "Attachment"), filesPendingDelete, ref skippedAttachmentTombstones);
             });
+
+            DeleteFiles(filesPendingDelete);
 
             await syncCursorService.SetAsync(CursorKey, pullResponse.NextCursor, cancellationToken);
             cursor = pullResponse.NextCursor;
 
             if (!pullResponse.HasMore)
             {
+                telemetryService.RecordSkippedItems(skippedTaskDeltas, skippedAttachmentDeltas, skippedTaskTombstones, skippedAttachmentTombstones);
+                logger.LogInformation(
+                    "Sync pull/apply summary. SkippedTaskDeltas={SkippedTaskDeltas} SkippedAttachmentDeltas={SkippedAttachmentDeltas} SkippedTaskTombstones={SkippedTaskTombstones} SkippedAttachmentTombstones={SkippedAttachmentTombstones}",
+                    skippedTaskDeltas,
+                    skippedAttachmentDeltas,
+                    skippedTaskTombstones,
+                    skippedAttachmentTombstones);
                 return;
             }
         }
     }
 
-    private void ApplyTaskDeltas(SQLite.SQLiteConnection sqlConn, IEnumerable<ClientSyncTaskDeltaDto> deltas)
+    private void ApplyTaskDeltas(SQLite.SQLiteConnection sqlConn, IEnumerable<ClientSyncTaskDeltaDto> deltas, ref int skippedTaskDeltas)
     {
         foreach (var delta in deltas)
         {
             if (HasPendingTaskState(sqlConn, delta.TaskId))
             {
+                skippedTaskDeltas++;
                 continue;
             }
 
@@ -110,12 +129,13 @@ public sealed class SyncPullProcessor(
         }
     }
 
-    private void ApplyAttachmentDeltas(SQLite.SQLiteConnection sqlConn, IEnumerable<ClientSyncAttachmentDeltaDto> attachments)
+    private void ApplyAttachmentDeltas(SQLite.SQLiteConnection sqlConn, IEnumerable<ClientSyncAttachmentDeltaDto> attachments, ref int skippedAttachmentDeltas)
     {
         foreach (var attachment in attachments)
         {
             if (HasPendingTaskState(sqlConn, attachment.TaskId) || HasPendingAttachmentState(sqlConn, attachment.AttachmentId))
             {
+                skippedAttachmentDeltas++;
                 continue;
             }
 
@@ -194,21 +214,22 @@ public sealed class SyncPullProcessor(
         }
     }
 
-    private static void ApplyTaskTombstones(SQLite.SQLiteConnection sqlConn, IEnumerable<ClientSyncTombstoneDeltaDto> tombstones)
+    private static void ApplyTaskTombstones(SQLite.SQLiteConnection sqlConn, IEnumerable<ClientSyncTombstoneDeltaDto> tombstones, ISet<string> filesPendingDelete, ref int skippedTaskTombstones)
     {
         foreach (var tombstone in tombstones)
         {
             if (HasPendingTaskState(sqlConn, tombstone.EntityId))
             {
+                skippedTaskTombstones++;
                 continue;
             }
 
             var attachments = sqlConn.Table<TaskAttachment>().Where(x => x.TaskId == tombstone.EntityId).ToList();
             foreach (var attachment in attachments)
             {
-                if (File.Exists(attachment.StoragePath))
+                if (!string.IsNullOrWhiteSpace(attachment.StoragePath))
                 {
-                    File.Delete(attachment.StoragePath);
+                    filesPendingDelete.Add(attachment.StoragePath);
                 }
             }
 
@@ -221,7 +242,7 @@ public sealed class SyncPullProcessor(
         }
     }
 
-    private static void ApplyAttachmentTombstones(SQLite.SQLiteConnection sqlConn, IEnumerable<ClientSyncTombstoneDeltaDto> tombstones)
+    private static void ApplyAttachmentTombstones(SQLite.SQLiteConnection sqlConn, IEnumerable<ClientSyncTombstoneDeltaDto> tombstones, ISet<string> filesPendingDelete, ref int skippedAttachmentTombstones)
     {
         foreach (var tombstone in tombstones)
         {
@@ -229,12 +250,13 @@ public sealed class SyncPullProcessor(
             if ((existingAttachment is not null && HasPendingTaskState(sqlConn, existingAttachment.TaskId))
                 || HasPendingAttachmentState(sqlConn, tombstone.EntityId))
             {
+                skippedAttachmentTombstones++;
                 continue;
             }
 
-            if (existingAttachment is not null && File.Exists(existingAttachment.StoragePath))
+            if (existingAttachment is not null && !string.IsNullOrWhiteSpace(existingAttachment.StoragePath))
             {
-                File.Delete(existingAttachment.StoragePath);
+                filesPendingDelete.Add(existingAttachment.StoragePath);
             }
 
             sqlConn.Execute("DELETE FROM AttachmentQueue WHERE AttachmentId = ?", tombstone.EntityId);
@@ -266,5 +288,23 @@ public sealed class SyncPullProcessor(
         return sqlConn.ExecuteScalar<int>(
             "SELECT COUNT(1) FROM AttachmentQueue WHERE AttachmentId = ? AND Status IN ('Pending','Failed')",
             attachmentId) > 0;
+    }
+
+    private static void DeleteFiles(IEnumerable<string> filePaths)
+    {
+        foreach (var filePath in filePaths)
+        {
+            try
+            {
+                if (File.Exists(filePath))
+                {
+                    File.Delete(filePath);
+                }
+            }
+            catch
+            {
+                // Keep pull/apply durable even if local file cleanup needs later intervention.
+            }
+        }
     }
 }

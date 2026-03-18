@@ -11,7 +11,7 @@ The current architecture is split into these major areas:
 - `MES.SyncApi`: ASP.NET Core API for push/pull synchronization and attachment transfer
 - `*.Tests`: application, infrastructure, and sync API test projects
 
-This gives the system an offline-first client architecture with local SQLite state, background synchronization, and a separate server-side synchronization boundary.
+This gives the system an offline-first client architecture with local SQLite state, background synchronization, and a separate server-side API boundary that now serves both synchronization and selected operational features.
 
 ## Solution Structure
 
@@ -72,14 +72,15 @@ Primary responsibilities:
 
 The infrastructure layer is where offline-first behavior is implemented on the client side.
 
-### 5. Server Sync API: `MES.SyncApi`
-This is a separate ASP.NET Core application used for client synchronization.
+### 5. Server API: `MES.SyncApi`
+This is a separate ASP.NET Core application used for client synchronization and for server-side operational endpoints where the MAUI client should not execute the heavy data-access logic directly.
 
 Primary responsibilities:
 - authenticated push endpoint for client-originated changes
 - delta pull endpoint using cursor/watermark
 - attachment upload/download endpoints
 - conflict detection and server-side audit logging
+- server-side lot genealogy endpoints and traversal/export orchestration
 - SQL Server persistence for synchronized task state
 - health and operational endpoints
 
@@ -97,7 +98,7 @@ Primary responsibilities:
 
 Oracle-backed operational services are now also composed through `AddDashboardInfrastructure(...)`, so the UI consumes the same application/infrastructure seam used by the task and sync stack.
 
-`MauiProgram.cs` now only builds the app container. `App.xaml.cs` triggers one-time startup coordination after the first window is created, awaiting local initialization before starting sync bootstrap in the background. The shell subscribes to a startup state service so initialization progress and failures are visible in the UI instead of only in logs.
+`MauiProgram.cs` now only builds the app container. `App.xaml.cs` triggers one-time startup coordination after the first window is created, awaiting local initialization before starting sync bootstrap in the background. The shell subscribes to a startup state service so initialization progress and failures are visible in the UI instead of only in logs. Startup-state notifications are marshaled back to the UI thread so shell listeners do not receive cross-thread updates.
 
 ### Dependency Injection Shape
 The current DI composition is layered correctly at a high level:
@@ -133,16 +134,22 @@ It is built from modular Blazor components and code-behind orchestration.
 
 Major UI behaviors:
 - Kanban columns by workflow state
-- create/edit modal
-- search and filter panel
+- quick-add task flow and separate full-detail editor flow
+- compact toolbar plus advanced-filter panel
 - role-based board presets for common operational personas
 - workflow templates for common task types
 - summary cards for board-level workload and cycle-time visibility
-- conflict panel and resolution actions
+- conflict inbox panel and resolution actions
 - activity timeline view
 - image preview and local attachment support
 - manual sync trigger
+- JS-managed kanban drag/drop calling back into .NET for final task moves
 - dedicated sync diagnostics page backed by telemetry snapshot services
+
+The taskboard page is now being decomposed into feature components rather than keeping all board chrome in one Razor file. Current shared components include:
+- `TaskBoardToolbar`
+- `TaskBoardConflictInbox`
+- `TaskActivityTimeline`
 
 UI components do not directly execute SQL; they go through services.
 
@@ -198,7 +205,8 @@ The current sync design is explicitly offline-first.
 2. The client requests `/sync/pull` with the current cursor.
 3. The server returns task deltas, attachment deltas, and tombstones.
 4. The client applies deltas idempotently to SQLite.
-5. The client advances the cursor checkpoint.
+5. Pull-apply skips are counted when local pending/conflict state blocks overwrite, and those counts are exposed through client telemetry and the diagnostics page.
+6. The client advances the cursor checkpoint.
 
 ### Conflict Handling
 Conflict handling is implemented end-to-end.
@@ -223,6 +231,13 @@ Current design:
 - checksums are used for integrity validation
 - content hashes are used for server-side dedupe
 
+The sync orchestrator now emits phase-level client logs and telemetry for:
+- push duration
+- pull duration
+- total run duration
+- queue depth refreshes
+- pull-apply skip counts
+
 ## Operational Services
 The operational dashboard modules now follow the same high-level layering shape as the task stack.
 
@@ -236,9 +251,15 @@ Current boundary:
 - `MES.Dashboard.Infrastructure` implements Oracle access through `IMesRepository` and concrete query services
 - `MauiApp1` pages consume the abstractions rather than direct MAUI-local service implementations
 
-This means the current solution is running two major back-end integration styles in parallel:
-- direct operational reads from Oracle for dashboard pages
+This means the current solution is running three major back-end integration styles in parallel:
+- client-side direct operational reads from Oracle for most dashboard pages
+- server-side operational orchestration through `MES.SyncApi` for lot genealogy
 - offline-first synchronized task collaboration through SQLite + Sync API + SQL Server
+
+Current architectural rule:
+- lightweight read-only operational dashboards may remain client-side Oracle reads while they are mostly projection/query pages
+- heavy traversal, export, cross-entity aggregation, or long-running operational workloads should move behind `MES.SyncApi`
+- when a feature is promoted to server-side orchestration, the MAUI client should consume it through `MES.Dashboard.Application` contracts instead of ad hoc HTTP calls
 
 ## Security and API Boundary
 The sync API now uses bearer-token authentication and scope-based authorization.
@@ -254,6 +275,19 @@ Current API characteristics:
 - MAUI client token acquisition through a dedicated access-token provider with SecureStorage-backed client-secret lookup
 
 This is materially closer to an enterprise identity model, but final production rollout still depends on wiring it to the target identity provider and operationalizing secret management.
+
+## Schema Governance
+
+### SQLite
+Client SQLite already uses explicit schema versioning and ordered migrations through the infrastructure database service.
+
+### SQL Server
+SQL Server governance should now follow the same discipline even though the current runtime does not yet expose a formal migration runner.
+
+Current governance rule:
+- every SQL Server schema change must be tracked in source control as an ordered migration artifact
+- rollout documentation must state the required migration version before deploying a new `MES.SyncApi`
+- backward-incompatible schema changes should be avoided unless a coordinated client/API rollout plan exists
 
 ## Testing Posture
 The solution now has test projects around the new layered architecture.
@@ -279,7 +313,7 @@ The presence of dedicated application and infrastructure test projects is a stro
 
 ## Current Architectural Constraints
 - the MAUI app still contains some orchestration and model-mapping complexity that should move further toward application services
-- the system still mixes Oracle-read dashboards and synchronized task collaboration inside one client shell
+- the system still mixes client-side Oracle-read dashboards, server-side genealogy APIs, and synchronized task collaboration inside one client shell
 - SQLite now uses explicit schema versioning and ordered migrations, but SQL Server schema governance should still be formalized
 - startup initialization is now centralized through an explicit startup service in `MauiProgram.cs`, but this path still deserves dedicated tests if startup behavior becomes more complex
 - sync orchestration is now split across dedicated push, pull, cursor, and queue-metrics services, although startup initialization is still the next cleanup area
