@@ -67,6 +67,10 @@ Important docs may include:
 
 If a requested feature overlaps with one of these docs, align implementation to the documented architecture unless the user explicitly asks to revise the design.
 
+Keep the system overview and architecture docs current as the codebase changes.
+When adding a new feature, changing existing behavior, or fixing a bug, update the relevant documentation alongside the code.
+If the change affects architecture, boundaries, workflows, sync, storage, or operational behavior, also revise the system overview and the relevant architecture docs so they reflect the implemented reality.
+
 ---
 
 ## Core Architectural Rules
@@ -141,6 +145,22 @@ These are hard rules.
 - Keep platform-specific behavior behind abstractions.
 - Do not add browser-only assumptions that are fragile in Blazor Hybrid / WebView.
 - Preserve compatibility with MAUI Blazor Hybrid usage patterns.
+
+### UI / Design System
+
+- Treat the app as a single responsive design system, not a collection of unrelated page styles.
+- Prefer shared UI primitives such as page heroes, section shells, stat grids, chips, and shared surface tokens before inventing page-specific structures.
+- Use page-level headers through shared components such as `AppPageHero` instead of duplicating shell-level headers and page-level headers.
+- Keep shell chrome minimal. Do not duplicate signed-in user, theme toggle, or page context in multiple places unless there is a clear platform-specific reason.
+- Primary polished navigation should focus on complete modules. Incomplete or legacy pages should be omitted from primary navigation until redesigned.
+- New UI work must support both light and dark tone from the start. Do not hardcode light-only or dark-only colors when semantic tokens can be used instead.
+- Prefer semantic design tokens such as `--app-surface`, `--app-surface-strong`, `--app-text`, `--app-text-soft`, `--app-border`, and `--app-primary` over direct color literals.
+- When page-specific accents are needed, layer them on top of the shared token system rather than bypassing it.
+- Optimize layouts for both desktop web and Android-sized screens:
+  - desktop may use rails and multi-column layouts
+  - mobile should favor drawers, stacked content, large touch targets, and reduced chrome
+- Avoid fixed desktop assumptions that leave unused space or compress content in MAUI WebView.
+- Before redesigning a page, align it with the shared shell and token system first, then refine its feature-specific visuals.
 
 ### SQLite / Persistence
 
@@ -244,11 +264,12 @@ If tests are not added, explain why.
 
 ## Documentation Expectations
 
-When a change materially affects architecture, synchronization, storage, or operational behavior:
+When a change materially affects architecture, synchronization, storage, operational behavior, or any user-visible feature or bug fix:
 
 - update the relevant file in `/docs`
 - keep docs aligned with implemented reality
 - mark older design docs as implemented/superseded instead of deleting them
+- update the system overview / architecture summary docs as part of the same change when the implementation or behavior changed
 
 Do not delete documentation unless explicitly requested.
 

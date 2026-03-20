@@ -1,6 +1,7 @@
 using MauiApp1;
 using MauiApp1.Mappers;
 using MauiApp1.Models;
+using MES.Dashboard.Application.Sync.Contracts;
 
 namespace MauiApp1.Services;
 
@@ -24,19 +25,12 @@ public sealed class TaskService(
 
     public async Task<TaskItem> CreateTaskAsync(TaskItem task, string actingUser)
     {
-        task.TaskId = task.TaskId == Guid.Empty ? Guid.NewGuid() : task.TaskId;
-        task.CreatedAt = task.CreatedAt == default ? DateTime.UtcNow : task.CreatedAt;
-        task.ShortRemark ??= string.Empty;
-
-        foreach (var attachment in task.Attachments)
-        {
-            attachment.AttachmentId = attachment.AttachmentId == Guid.Empty ? Guid.NewGuid() : attachment.AttachmentId;
-            attachment.TaskId = task.TaskId;
-            attachment.CreatedAt = attachment.CreatedAt == default ? DateTime.UtcNow : attachment.CreatedAt;
-        }
-
         var domainTask = task.ToDomainModel();
-        var outboxItem = outboxService.BuildTaskUpsert(domainTask, "Create", actingUser);
+        var utcNow = DateTime.UtcNow;
+        domainTask.PrepareForSave(utcNow);
+        task = domainTask.ToUiModel();
+
+        var outboxItem = outboxService.BuildTaskUpsert(domainTask, SyncOperationTypes.Create, actingUser);
         await taskRepository.CreateTaskAsync(domainTask, outboxItem);
         await activityService.LogTaskCreatedAsync(task.TaskId, actingUser);
 
@@ -47,14 +41,8 @@ public sealed class TaskService(
 
         if (!string.IsNullOrWhiteSpace(task.ShortRemark))
         {
-            await taskRepository.AddTaskNoteAsync(new MES.Dashboard.Domain.Tasks.TaskNote
-            {
-                NoteId = Guid.NewGuid(),
-                TaskId = task.TaskId,
-                Content = task.ShortRemark,
-                CreatedBy = actingUser,
-                CreatedAt = DateTime.UtcNow
-            });
+            var note = MES.Dashboard.Domain.Tasks.TaskNote.Create(task.TaskId, task.ShortRemark, actingUser, utcNow);
+            await taskRepository.AddTaskNoteAsync(note);
             await activityService.LogNoteAddedAsync(task.TaskId, BuildPreview(task.ShortRemark), actingUser);
         }
 
@@ -79,19 +67,16 @@ public sealed class TaskService(
         var existingAttachmentNames = existingUiTask.Attachments
             .Select(a => a.StoragePath)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var domainUpdatedTask = updatedTask.ToDomainModel();
+        var utcNow = DateTime.UtcNow;
+        domainUpdatedTask.PrepareForSave(utcNow);
+        updatedTask = domainUpdatedTask.ToUiModel();
         var updatedAttachmentNames = updatedTask.Attachments
             .Select(a => a.StoragePath)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var attachment in updatedTask.Attachments)
-        {
-            attachment.AttachmentId = attachment.AttachmentId == Guid.Empty ? Guid.NewGuid() : attachment.AttachmentId;
-            attachment.TaskId = updatedTask.TaskId;
-            attachment.CreatedAt = attachment.CreatedAt == default ? DateTime.UtcNow : attachment.CreatedAt;
-        }
-
-        var domainUpdatedTask = updatedTask.ToDomainModel();
-        var outboxItem = outboxService.BuildTaskUpsert(domainUpdatedTask, "Update", actingUser, existingTask);
+        var outboxItem = outboxService.BuildTaskUpsert(domainUpdatedTask, SyncOperationTypes.Update, actingUser, existingTask);
         await taskRepository.UpdateTaskAsync(domainUpdatedTask, outboxItem);
 
         if (!string.Equals(existingUiTask.Status, updatedTask.Status, StringComparison.OrdinalIgnoreCase))
@@ -111,14 +96,8 @@ public sealed class TaskService(
             await activityService.LogTaskUpdatedAsync(updatedTask.TaskId, oldNote, newNote, actingUser);
             if (!string.IsNullOrWhiteSpace(newNote))
             {
-                await taskRepository.AddTaskNoteAsync(new MES.Dashboard.Domain.Tasks.TaskNote
-                {
-                    NoteId = Guid.NewGuid(),
-                    TaskId = updatedTask.TaskId,
-                    Content = newNote,
-                    CreatedBy = actingUser,
-                    CreatedAt = DateTime.UtcNow
-                });
+                var note = MES.Dashboard.Domain.Tasks.TaskNote.Create(updatedTask.TaskId, newNote, actingUser, utcNow);
+                await taskRepository.AddTaskNoteAsync(note);
 
                 await activityService.LogNoteAddedAsync(updatedTask.TaskId, BuildPreview(newNote), actingUser);
             }

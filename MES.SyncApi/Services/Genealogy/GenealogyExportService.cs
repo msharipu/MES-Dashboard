@@ -9,6 +9,8 @@ public sealed class GenealogyExportService(
     IGenealogyTraversalService traversalService,
     ILogger<GenealogyExportService> logger) : IGenealogyExportService
 {
+    public const string ContextName = GenealogyServiceContexts.Export;
+
     private static readonly string[] CsvHeaders =
     [
         "SearchType",

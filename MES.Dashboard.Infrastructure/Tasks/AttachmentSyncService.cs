@@ -42,7 +42,7 @@ public sealed class AttachmentSyncService(
 
         var conn = await databaseService.GetConnectionAsync();
         var existing = await conn.Table<AttachmentQueueItem>()
-            .Where(x => x.AttachmentId == persistenceAttachment.AttachmentId && x.OperationType == "Upload" && x.Status != "Processed")
+            .Where(x => x.AttachmentId == persistenceAttachment.AttachmentId && x.OperationType == AttachmentQueueOperationTypes.Upload && x.Status != AttachmentQueueStatuses.Processed)
             .FirstOrDefaultAsync();
 
         if (existing is not null)
@@ -53,7 +53,7 @@ public sealed class AttachmentSyncService(
             existing.MimeType = persistenceAttachment.ContentType;
             existing.SizeBytes = persistenceAttachment.SizeBytes;
             existing.PayloadJson = JsonSerializer.Serialize(payload);
-            existing.Status = "Pending";
+            existing.Status = AttachmentQueueStatuses.Pending;
             existing.LastError = null;
             await conn.UpdateAsync(existing);
             return;
@@ -64,14 +64,14 @@ public sealed class AttachmentSyncService(
             QueueId = Guid.NewGuid(),
             AttachmentId = persistenceAttachment.AttachmentId,
             TaskId = persistenceAttachment.TaskId,
-            OperationType = "Upload",
+            OperationType = AttachmentQueueOperationTypes.Upload,
             LocalPath = persistenceAttachment.StoragePath,
             PayloadJson = JsonSerializer.Serialize(payload),
             FileName = persistenceAttachment.FileName,
             MimeType = persistenceAttachment.ContentType,
             SizeBytes = persistenceAttachment.SizeBytes,
             HashSha256 = hash,
-            Status = "Pending",
+            Status = AttachmentQueueStatuses.Pending,
             CreatedAt = DateTime.UtcNow
         });
     }
@@ -98,7 +98,7 @@ public sealed class AttachmentSyncService(
 
         var conn = await databaseService.GetConnectionAsync();
         var existing = await conn.Table<AttachmentQueueItem>()
-            .Where(x => x.AttachmentId == attachment.AttachmentId && x.OperationType == "Download" && x.Status != "Processed")
+            .Where(x => x.AttachmentId == attachment.AttachmentId && x.OperationType == AttachmentQueueOperationTypes.Download && x.Status != AttachmentQueueStatuses.Processed)
             .FirstOrDefaultAsync();
 
         if (existing is not null)
@@ -109,7 +109,7 @@ public sealed class AttachmentSyncService(
             existing.SizeBytes = attachment.SizeBytes;
             existing.HashSha256 = attachment.ContentHashSha256;
             existing.PayloadJson = JsonSerializer.Serialize(payload);
-            existing.Status = "Pending";
+            existing.Status = AttachmentQueueStatuses.Pending;
             existing.LastError = null;
             await conn.UpdateAsync(existing);
             return;
@@ -120,14 +120,14 @@ public sealed class AttachmentSyncService(
             QueueId = Guid.NewGuid(),
             AttachmentId = attachment.AttachmentId,
             TaskId = attachment.TaskId,
-            OperationType = "Download",
+            OperationType = AttachmentQueueOperationTypes.Download,
             LocalPath = targetPath,
             PayloadJson = JsonSerializer.Serialize(payload),
             FileName = attachment.FileName,
             MimeType = attachment.MimeType,
             SizeBytes = attachment.SizeBytes,
             HashSha256 = attachment.ContentHashSha256,
-            Status = "Pending",
+            Status = AttachmentQueueStatuses.Pending,
             CreatedAt = DateTime.UtcNow
         });
     }
@@ -142,7 +142,7 @@ public sealed class AttachmentSyncService(
         var conn = await databaseService.GetConnectionAsync();
         var batchSize = Math.Max(_options.AttachmentQueueBatchSize, 1);
         var items = await conn.Table<AttachmentQueueItem>()
-            .Where(x => x.Status == "Pending" || x.Status == "Failed")
+            .Where(x => x.Status == AttachmentQueueStatuses.Pending || x.Status == AttachmentQueueStatuses.Failed)
             .OrderBy(x => x.CreatedAt)
             .Take(batchSize)
             .ToListAsync();
@@ -153,11 +153,11 @@ public sealed class AttachmentSyncService(
 
             try
             {
-                if (item.OperationType.Equals("Upload", StringComparison.OrdinalIgnoreCase))
+                if (item.OperationType.Equals(AttachmentQueueOperationTypes.Upload, StringComparison.OrdinalIgnoreCase))
                 {
                     await ProcessUploadAsync(item, cancellationToken);
                 }
-                else if (item.OperationType.Equals("Download", StringComparison.OrdinalIgnoreCase))
+                else if (item.OperationType.Equals(AttachmentQueueOperationTypes.Download, StringComparison.OrdinalIgnoreCase))
                 {
                     await ProcessDownloadAsync(item, cancellationToken);
                 }
@@ -165,7 +165,7 @@ public sealed class AttachmentSyncService(
             catch (Exception ex)
             {
                 logger.LogWarning(ex, "Attachment sync failed for {AttachmentId}", item.AttachmentId);
-                item.Status = "Failed";
+                item.Status = AttachmentQueueStatuses.Failed;
                 item.LastError = ex.Message;
                 item.RetryCount++;
                 await conn.UpdateAsync(item);
@@ -220,7 +220,7 @@ public sealed class AttachmentSyncService(
                     cancellationToken);
 
                 item.BytesTransferred = body.UploadedBytes;
-                item.Status = body.IsComplete ? "Processed" : "Pending";
+                item.Status = body.IsComplete ? AttachmentQueueStatuses.Processed : AttachmentQueueStatuses.Pending;
                 item.LastError = null;
                 item.ProcessedAt = body.IsComplete ? DateTime.UtcNow : null;
                 await (await databaseService.GetConnectionAsync()).UpdateAsync(item);
@@ -239,7 +239,7 @@ public sealed class AttachmentSyncService(
         }
 
         await MarkAttachmentSyncedAsync(payload.AttachmentId, payload.ContentHashSha256, registerResponse.ServerUpdatedAt, cancellationToken);
-        item.Status = "Processed";
+        item.Status = AttachmentQueueStatuses.Processed;
         item.LastError = null;
         item.ProcessedAt = DateTime.UtcNow;
         await (await databaseService.GetConnectionAsync()).UpdateAsync(item);
@@ -274,9 +274,9 @@ public sealed class AttachmentSyncService(
             await fileStream.FlushAsync(cancellationToken);
 
             item.BytesTransferred = fileStream.Length;
-            item.Status = fileStream.Length >= payload.SizeBytes ? "Processed" : "Pending";
+            item.Status = fileStream.Length >= payload.SizeBytes ? AttachmentQueueStatuses.Processed : AttachmentQueueStatuses.Pending;
             item.LastError = null;
-            item.ProcessedAt = item.Status == "Processed" ? DateTime.UtcNow : null;
+            item.ProcessedAt = item.Status == AttachmentQueueStatuses.Processed ? DateTime.UtcNow : null;
             await (await databaseService.GetConnectionAsync()).UpdateAsync(item);
         }
 

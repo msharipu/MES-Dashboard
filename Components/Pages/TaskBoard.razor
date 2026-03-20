@@ -134,11 +134,26 @@
     </div>
 </div> *@
 
-<TaskBoardToolbar CurrentUser="@currentUser"
-                  SyncInProgress="@syncInProgress"
-                  OnSyncNow="SyncNowAsync"
-                  OnOpenNewTask="OpenNewTask"
-                  @bind-Search="search"
+<AppPageHero Eyebrow="Collaboration"
+             Title="Task Board"
+             Subtitle="Shared work assignment, drag-and-drop movement, and conflict-aware handoff in one responsive workspace."
+             Chips="@TaskBoardHeroChips">
+    <Actions>
+        <button type="button"
+                class="btn btn-outline-secondary"
+                disabled="@syncInProgress"
+                @onclick="SyncNowAsync">
+            <i class="ti ti-refresh me-1"></i>
+            @(syncInProgress ? "Syncing..." : "Sync now")
+        </button>
+        <button type="button" class="btn btn-primary" @onclick="OpenNewTask">
+            <i class="ti ti-plus me-1"></i>
+            New task
+        </button>
+    </Actions>
+</AppPageHero>
+
+<TaskBoardToolbar @bind-Search="search"
                   @bind-Owner="owner"
                   @bind-Priority="priority"
                   @bind-Type="type"
@@ -153,6 +168,7 @@
                   OnToggleFilters="ToggleFilters"
                   VisibleTaskCount="@FilteredTasks.Count()"
                   OpenConflictCount="@openConflicts.Count"
+                  FilterSummary="@GetFilterSummary()"
                   ActivePreset="@ActivePreset"
                   BoardPresets="@BoardPresets"
                   Owners="@Owners"
@@ -165,13 +181,12 @@
 
 @if (IsMoveMode && !isDraggingTask)
 {
-    <!-- Sticky move bar -->
-    <div class="move-bar-sticky mb-3">
+    <div class="move-bar-inline mb-3">
         <div class="card">
             <div class="card-body d-flex align-items-center justify-content-between gap-2 flex-wrap">
                 <div class="d-flex align-items-center gap-2">
-                    <span class="badge bg-blue">
-                        <i class="ti ti-arrow-move me-1"></i> Move mode
+                    <span class="badge bg-blue-lt text-primary-emphasis">
+                        <i class="ti ti-arrow-move me-1"></i> Manual move fallback
                     </span>
 
                     <span class="text-secondary">
@@ -210,51 +225,91 @@
         .Where(t => t.Status == col.Key)
         .OrderBy(t => t.PriorityRank)
         .ThenByDescending(t => t.CreatedAt);
+        var columnTasks = tasksInCol.ToList();
+                var overdueCount = columnTasks.Count(IsOverdue);
+                var unassignedCount = columnTasks.Count(t => t.IsUnassigned);
+                var mineCount = columnTasks.Count(IsMine);
 
         <div class="kanban-col"
              data-column-key="@col.Key">
 
             <div class="kanban-col-header">
-                <div class="d-flex align-items-center justify-content-between">
-                    <div class="d-flex align-items-center gap-2">
+                <div class="kanban-col-header-top">
+                    <div class="kanban-col-title-wrap">
                         <span class="kanban-dot" style="background:@col.Color"></span>
-                        <span class="fw-bold">@col.Title</span>
-                        <span class="badge bg-secondary-lt">@tasksInCol.Count()</span>
+                        <div>
+                            <div class="kanban-col-title">@col.Title</div>
+                            <div class="kanban-col-subtitle">@GetColumnSubtitle(col.Key)</div>
+                        </div>
                     </div>
+                    <span class="kanban-col-count">@columnTasks.Count</span>
+                </div>
 
-                    <!-- "Drop here" button becomes active only in Move mode -->
-                    <button class="btn btn-sm btn-ghost-primary"
-                            disabled="@(!IsMoveMode)"
-                            title="Drop selected task here"
-                            @onclick="() => MoveTo(col.Key)">
-                        <i class="ti ti-corner-down-left"></i>
-                    </button>
+                <div class="kanban-col-meta">
+                    <span class="kanban-col-chip">
+                        <i class="ti ti-alert-triangle"></i>
+                        Overdue @overdueCount
+                    </span>
+                    <span class="kanban-col-chip">
+                        <i class="ti ti-user-off"></i>
+                        Unassigned @unassignedCount
+                    </span>
+                    <span class="kanban-col-chip">
+                        <i class="ti ti-user-check"></i>
+                        Mine @mineCount
+                    </span>
                 </div>
 
                 @if (IsMoveMode && !isDraggingTask)
                 {
-                    <div class="small text-secondary mt-1">
-                        Click the arrow to drop into <b>@col.Title</b>
+                    <div class="kanban-col-inline-drop">
+                        <span>Manual move target</span>
+                        <button class="btn btn-sm btn-outline-primary"
+                                @onclick="() => MoveTo(col.Key)">
+                            Move here
+                        </button>
                     </div>
                 }
             </div>
 
             <div class="kanban-col-body">
-                @if (!tasksInCol.Any())
+                @if (!columnTasks.Any())
                 {
                     <div class="text-secondary small p-2">No tasks</div>
                 }
                 else
                 {
-                    @foreach (var task in tasksInCol)
+                    @foreach (var task in columnTasks)
                     {
                         var isSelected = moveTaskId == task.TaskId;
+                        var isOverdue = IsOverdue(task);
+                        var isMine = IsMine(task);
 
-                        <div class="card kanban-card @(isSelected ? "move-selected" : "")"
+                        <div class="card kanban-card @(isSelected ? "move-selected" : "") @(isOverdue ? "is-overdue-card" : "") @(task.IsUnassigned ? "is-unassigned-card" : "") @(isMine ? "is-mine-card" : "")"
                              data-taskid="@task.TaskId">
                             <div class="card-body">
                                 <div class="kanban-card-head">
                                     <div>
+                                        <div class="kanban-card-kicker">
+                                            <span class="kanban-drag-handle" title="Drag card to another column">
+                                                <i class="ti ti-grip-vertical"></i>
+                                                <span>Drag</span>
+                                            </span>
+                                            @if (isOverdue)
+                                            {
+                                                <span class="kanban-state-pill is-overdue">
+                                                    <i class="ti ti-alert-circle"></i>
+                                                    Overdue
+                                                </span>
+                                            }
+                                            else if (task.DueAt is not null)
+                                            {
+                                                <span class="kanban-state-pill is-scheduled">
+                                                    <i class="ti ti-calendar-time"></i>
+                                                    Scheduled
+                                                </span>
+                                            }
+                                        </div>
                                         <div class="kanban-title">
                                             @task.Title
                                         </div>
@@ -292,6 +347,13 @@
                                         <span class="kanban-owner-icon"><i class="ti ti-user"></i></span>
                                         <span class="kanban-owner-text">@(string.IsNullOrWhiteSpace(task.Owner) ? "Unassigned" : task.Owner)</span>
                                         <span class="badge bg-secondary-lt kanban-team-chip" title="Team">@task.Team</span>
+                                        @if (isMine)
+                                        {
+                                            <span class="kanban-mini-pill is-mine">
+                                                <i class="ti ti-user-check"></i>
+                                                Mine
+                                            </span>
+                                        }
                                     </div>
 
                                     <div class="kanban-time-block">
@@ -301,7 +363,7 @@
 
                                         @if (task.DueAt is not null)
                                         {
-                                            <span class="kanban-due-pill @(IsOverdue(task) ? "is-overdue" : "is-ontrack")"
+                                            <span class="kanban-due-pill @(isOverdue ? "is-overdue" : "is-ontrack")"
                                                   title="Due">
                                                 <i class="ti ti-calendar-time me-1"></i>@task.DueAt.Value.ToString("MM-dd HH:mm")
                                             </span>
@@ -320,44 +382,39 @@
                                 }
 
                                 <div class="kanban-actions mt-3">
-                                    @if (!IsMoveMode)
-                                    {
-                                        <button class="btn btn-sm btn-outline-primary" @onclick="() => BeginMove(task.TaskId)">
-                                            <i class="ti ti-arrow-move me-1"></i> Move
-                                        </button>
-                                    }
-                                    else
-                                    {
-                                        <button class="btn btn-sm btn-outline-primary"
-                                                disabled="@(!isSelected)"
-                                                @onclick="CancelMove">
-                                            Selected
-                                        </button>
-                                    }
-
-                                    @if (!IsMine(task))
-                                    {
-                                        <button class="btn btn-sm btn-outline-success"
-                                                @onclick="() => AssignToMe(task.TaskId)">
-                                            <i class="ti ti-user-check me-1"></i> Assign to me
-                                        </button>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-green-lt">
-                                            <i class="ti ti-user-check me-1"></i> Mine
-                                        </span>
-                                    }
-
-
-                                    <button class="btn btn-sm btn-outline-secondary" @onclick="() => OpenEdit(task.TaskId)">
+                                    <button class="btn btn-sm btn-primary" @onclick="() => OpenEdit(task.TaskId)">
                                         Details
                                     </button>
 
-                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => Delete(task.TaskId)">
-                                        Remove
-                                    </button>
+                                    @if (!isMine)
+                                    {
+                                        <button class="btn btn-sm btn-outline-secondary"
+                                                @onclick="() => AssignToMe(task.TaskId)">
+                                            <i class="ti ti-user-check me-1"></i> Assign
+                                        </button>
+                                    }
+
+                                    <div class="kanban-action-group">
+                                        <button class="btn btn-sm btn-outline-primary"
+                                                title="Manual move fallback"
+                                                @onclick="() => BeginMove(task.TaskId)">
+                                            <i class="ti ti-arrow-move"></i>
+                                        </button>
+
+                                        <button class="btn btn-sm btn-outline-danger"
+                                                title="Remove task"
+                                                @onclick="() => Delete(task.TaskId)">
+                                            <i class="ti ti-trash"></i>
+                                        </button>
+                                    </div>
                                 </div>
+
+                                @if (isSelected && IsMoveMode)
+                                {
+                                    <div class="kanban-card-status mt-2">
+                                        <span class="badge bg-blue-lt text-primary-emphasis">Manual move armed</span>
+                                    </div>
+                                }
 
                             </div>
                         </div>
@@ -802,8 +859,3 @@
     <div class="modal-backdrop fade show"></div>
 }
 
-<button class="fab-new-task"
-        title="New Task"
-        @onclick="OpenNewTask">
-    <i class="ti ti-plus"></i>
-</button>

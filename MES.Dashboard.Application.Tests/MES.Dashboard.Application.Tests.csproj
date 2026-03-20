@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\MES.Dashboard.Application\MES.Dashboard.Application.csproj" />
     <ProjectReference Include="..\MES.Dashboard.Domain\MES.Dashboard.Domain.csproj" />
+    <ProjectReference Include="..\MES.Dashboard.Infrastructure\MES.Dashboard.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

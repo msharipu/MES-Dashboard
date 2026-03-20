@@ -2,6 +2,7 @@ namespace MES.Dashboard.Application.Operations.Genealogy.Contracts;
 
 public sealed class LotGenealogyResolveResponse
 {
+    public const string ContextName = GenealogyBoundedContexts.Genealogy;
     public GenealogySearchType SearchType { get; init; }
     public string SearchValue { get; init; } = string.Empty;
     public string? ResolvedLotId { get; init; }
@@ -12,6 +13,7 @@ public sealed class LotGenealogyResolveResponse
 
 public sealed class LotGenealogyTreeResponse
 {
+    public const string ContextName = GenealogyBoundedContexts.Genealogy;
     public GenealogySearchType SearchType { get; set; }
     public string SearchValue { get; set; } = string.Empty;
     public string? ResolvedLotId { get; set; }
@@ -24,6 +26,7 @@ public sealed class LotGenealogyTreeResponse
 
 public sealed class LotGenealogyNodeDto
 {
+    public const string ContextName = GenealogyBoundedContexts.Genealogy;
     public string NodeId { get; set; } = string.Empty;
     public string LotId { get; set; } = string.Empty;
     public string LotType { get; set; } = string.Empty;
@@ -41,6 +44,7 @@ public sealed class LotGenealogyNodeDto
 
 public sealed class LotGenealogyQuantityDto
 {
+    public const string ContextName = GenealogyBoundedContexts.Genealogy;
     public decimal? Qty1 { get; set; }
     public decimal? Qty2 { get; set; }
     public decimal? Qty3 { get; set; }
@@ -50,6 +54,7 @@ public sealed class LotGenealogyQuantityDto
 
 public sealed class LotGenealogyEdgeDto
 {
+    public const string ContextName = GenealogyBoundedContexts.Genealogy;
     public string ParentLotId { get; init; } = string.Empty;
     public string ChildLotId { get; init; } = string.Empty;
     public string ParentOperId { get; init; } = string.Empty;
@@ -65,6 +70,7 @@ public sealed class LotGenealogyEdgeDto
 
 public sealed class LotGenealogyTimelineSectionDto
 {
+    public const string ContextName = GenealogyBoundedContexts.Genealogy;
     public string NodeId { get; set; } = string.Empty;
     public string LotId { get; set; } = string.Empty;
     public string OperId { get; set; } = string.Empty;
@@ -74,6 +80,7 @@ public sealed class LotGenealogyTimelineSectionDto
 
 public sealed class LotGenealogyTimelineEntryDto
 {
+    public const string ContextName = GenealogyBoundedContexts.Genealogy;
     public long? HistSeq { get; set; }
     public DateTimeOffset? TranTime { get; set; }
     public string TranCode { get; set; } = string.Empty;
@@ -87,12 +94,14 @@ public sealed class LotGenealogyTimelineEntryDto
 
 public sealed class LotGenealogyWarningDto
 {
+    public const string ContextName = GenealogyBoundedContexts.Genealogy;
     public GenealogyWarningCode Code { get; init; }
     public string Message { get; init; } = string.Empty;
 }
 
 public sealed class LotGenealogyExportRowDto
 {
+    public const string ContextName = GenealogyBoundedContexts.Genealogy;
     public string SearchType { get; init; } = string.Empty;
     public string SearchValue { get; init; } = string.Empty;
     public string ResolvedLotId { get; init; } = string.Empty;

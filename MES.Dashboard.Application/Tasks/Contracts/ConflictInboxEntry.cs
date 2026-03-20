@@ -1,3 +1,5 @@
+using MES.Dashboard.Application.Sync.Contracts;
+
 namespace MES.Dashboard.Application.Tasks.Contracts;
 
 public sealed class ConflictInboxEntry
@@ -5,7 +7,7 @@ public sealed class ConflictInboxEntry
     public Guid ConflictId { get; set; }
     public Guid TaskId { get; set; }
     public Guid? OutboxId { get; set; }
-    public string Status { get; set; } = "Open";
+    public string Status { get; set; } = ConflictInboxStatuses.Open;
     public string OperationType { get; set; } = string.Empty;
     public string Message { get; set; } = string.Empty;
     public string ConflictFieldsJson { get; set; } = "[]";

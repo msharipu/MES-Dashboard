@@ -1,5 +1,7 @@
 using SQLite;
 
+using MES.Dashboard.Application.Sync.Contracts;
+
 namespace MES.Dashboard.Infrastructure.Persistence.Models;
 
 [Table("Outbox")]
@@ -21,7 +23,7 @@ public sealed class OutboxItem
     public string PayloadJson { get; set; } = string.Empty;
 
     [Indexed]
-    public string Status { get; set; } = "Pending";
+    public string Status { get; set; } = OutboxStatuses.Pending;
 
     public int RetryCount { get; set; }
     public DateTime CreatedAt { get; set; }

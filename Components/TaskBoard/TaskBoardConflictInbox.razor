@@ -1,10 +1,10 @@
 @if (Items.Count > 0)
 {
-    <section class="card border-warning mt-3 taskboard-conflicts">
-        <div class="card-header d-flex align-items-center justify-content-between">
+    <section class="card mt-3 taskboard-conflicts">
+        <div class="card-header taskboard-conflicts-header d-flex align-items-center justify-content-between gap-3 flex-wrap">
             <div class="d-flex align-items-center gap-2">
-                <div class="fw-bold text-warning-emphasis">Sync Conflicts</div>
-                <span class="badge bg-warning text-dark">@Items.Count</span>
+                <div class="taskboard-conflicts-title">Conflict Inbox</div>
+                <span class="badge bg-warning-lt text-warning-emphasis">@Items.Count</span>
             </div>
 
             <button class="btn btn-sm btn-outline-warning" @onclick="OnToggleConflicts">
@@ -17,38 +17,49 @@
             <div class="card-body d-flex flex-column gap-2">
                 @foreach (var item in Items)
                 {
-                    <div class="border rounded p-3 conflict-card @(item.IsExpanded ? "conflict-card-expanded" : string.Empty)">
+                    <div class="conflict-card @(item.IsExpanded ? "conflict-card-expanded" : string.Empty)">
                         <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
                             <div>
-                                <div class="fw-semibold">Task @item.Conflict.TaskId</div>
+                                <div class="conflict-card-title">Task @item.Conflict.TaskId</div>
                                 <div class="text-secondary small mt-1">@item.Summary</div>
-                                <div class="text-secondary small mt-1">
+                                <div class="conflict-card-meta">
                                     @item.Details.OperationLabel by <b>@(string.IsNullOrWhiteSpace(item.Conflict.Actor) ? "Unknown" : item.Conflict.Actor)</b>
                                     at @item.Conflict.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")
                                 </div>
                             </div>
 
-                            <div class="d-flex align-items-start gap-2 flex-wrap">
+                            <div class="conflict-chip-wrap">
                                 @foreach (var field in item.Details.ConflictFields)
                                 {
                                     <span class="badge bg-yellow-lt text-warning-emphasis">@FormatFieldLabel(field)</span>
                                 }
-                                <button class="btn btn-sm btn-outline-warning"
-                                        @onclick="() => OnToggleConflictDetails.InvokeAsync(item.Conflict.ConflictId)">
-                                    @(item.IsExpanded ? "Hide details" : "Review details")
-                                </button>
                             </div>
+                        </div>
+
+                        <div class="conflict-card-actions">
+                            <button class="btn btn-sm btn-outline-warning"
+                                    @onclick="() => OnToggleConflictDetails.InvokeAsync(item.Conflict.ConflictId)">
+                                @(item.IsExpanded ? "Hide details" : "Review details")
+                            </button>
+                            <button class="btn btn-sm btn-outline-primary"
+                                    @onclick="() => OnResolveKeepMine.InvokeAsync(item.Conflict.ConflictId)">
+                                Keep mine
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary"
+                                    @onclick="() => OnResolveAcceptServer.InvokeAsync(item.Conflict.ConflictId)">
+                                Accept server
+                            </button>
                         </div>
 
                         @if (item.IsExpanded)
                         {
                             <div class="conflict-details mt-3">
-                                <div class="alert alert-warning py-2 mb-3" role="alert">
+                                <div class="alert alert-warning py-2 mb-3 conflict-review-note" role="alert">
                                     Review the field values below before choosing a resolution. Highlighted rows were changed on both sides.
                                 </div>
 
                                 <div class="table-responsive">
-                                    <table class="table table-sm align-middle mb-0">
+                                    <table class="table table-sm align-middle mb-0 conflict-table">
                                         <thead>
                                             <tr>
                                                 <th style="width: 22%;">Field</th>
@@ -92,17 +103,6 @@
                                 }
                             </div>
                         }
-
-                        <div class="d-flex gap-2 mt-3 flex-wrap">
-                            <button class="btn btn-sm btn-outline-primary"
-                                    @onclick="() => OnResolveKeepMine.InvokeAsync(item.Conflict.ConflictId)">
-                                Keep mine
-                            </button>
-                            <button class="btn btn-sm btn-outline-secondary"
-                                    @onclick="() => OnResolveAcceptServer.InvokeAsync(item.Conflict.ConflictId)">
-                                Accept server
-                            </button>
-                        </div>
                     </div>
                 }
             </div>

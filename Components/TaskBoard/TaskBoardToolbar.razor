@@ -1,33 +1,9 @@
 <section class="taskboard-shell">
-    <div class="taskboard-hero mb-3">
-        <div>
-            <div class="taskboard-kicker">Operations Hub</div>
-            <h1>Task Board</h1>
-            <p>Keep the board focused on movement and handoff. Filters and conflicts stay available without overpowering the queue.</p>
-        </div>
-        <div class="taskboard-hero-actions">
-            <div class="taskboard-signed-in">Signed in as <strong>@CurrentUser</strong></div>
-            <div class="d-flex flex-wrap gap-2">
-                <button type="button"
-                        class="btn btn-outline-primary"
-                        disabled="@SyncInProgress"
-                        @onclick="OnSyncNow">
-                    <i class="ti ti-refresh me-1"></i>
-                    @(SyncInProgress ? "Syncing..." : "Sync now")
-                </button>
-                <button type="button" class="btn btn-primary" @onclick="OnOpenNewTask">
-                    <i class="ti ti-plus me-1"></i>
-                    New task
-                </button>
-            </div>
-        </div>
-    </div>
-
     <div class="taskboard-toolbar card mb-3">
         <div class="card-body d-flex flex-column gap-3">
-            <div class="toolbar-row">
-                <div class="toolbar-search">
-                    <label class="form-label">Search</label>
+            <div class="toolbar-primary-row">
+                <div class="toolbar-search toolbar-compact-field">
+                    <div class="toolbar-field-caption">Search</div>
                     <div class="input-icon">
                         <span class="input-icon-addon"><i class="ti ti-search"></i></span>
                         <input class="form-control"
@@ -37,8 +13,18 @@
                     </div>
                 </div>
 
-                <div class="toolbar-field">
-                    <label class="form-label">Owner</label>
+                <div class="toolbar-field toolbar-compact-field">
+                    <div class="toolbar-field-caption">View</div>
+                    <select class="form-select" value="@ActivePresetKey" @onchange="OnPresetChanged">
+                        @foreach (var preset in BoardPresets)
+                        {
+                            <option value="@preset.Key">@preset.Label</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="toolbar-field toolbar-compact-field">
+                    <div class="toolbar-field-caption">Owner</div>
                     <select class="form-select" @bind:get="Owner" @bind:set="OnOwnerChanged">
                         <option value="">All</option>
                         @foreach (var item in Owners)
@@ -48,8 +34,8 @@
                     </select>
                 </div>
 
-                <div class="toolbar-field">
-                    <label class="form-label">Priority</label>
+                <div class="toolbar-field toolbar-compact-field">
+                    <div class="toolbar-field-caption">Priority</div>
                     <select class="form-select" @bind:get="Priority" @bind:set="OnPriorityChanged">
                         <option value="">All</option>
                         <option value="P0">P0</option>
@@ -59,36 +45,40 @@
                     </select>
                 </div>
 
-                <div class="toolbar-field">
-                    <label class="form-label">View</label>
-                    <select class="form-select" value="@ActivePresetKey" @onchange="OnPresetChanged">
-                        @foreach (var preset in BoardPresets)
-                        {
-                            <option value="@preset.Key">@preset.Label</option>
-                        }
-                    </select>
+                <div class="toolbar-actions-compact">
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            @onclick="OnToggleFilters">
+                        <i class="ti @(FiltersCollapsed ? "ti-adjustments-horizontal" : "ti-adjustments-off") me-1"></i>
+                        @(FiltersCollapsed ? "More filters" : "Hide filters")
+                    </button>
                 </div>
             </div>
 
-            <div class="toolbar-row toolbar-actions">
+            <div class="toolbar-secondary-row">
                 <div class="toolbar-summary">
                     <span class="summary-pill">Showing <strong>@VisibleTaskCount</strong> tasks</span>
                     <span class="summary-pill">View: <strong>@(ActivePreset?.Label ?? "Custom")</strong></span>
                     <span class="summary-pill">Conflicts <strong>@OpenConflictCount</strong></span>
+                    @if (!string.IsNullOrWhiteSpace(FilterSummary))
+                    {
+                        <span class="summary-pill">Filters: <strong>@FilterSummary</strong></span>
+                    }
                 </div>
-
-                <button type="button"
-                        class="btn btn-sm btn-outline-secondary"
-                        @onclick="OnToggleFilters">
-                    <i class="ti @(FiltersCollapsed ? "ti-adjustments-horizontal" : "ti-adjustments-off") me-1"></i>
-                    @(FiltersCollapsed ? "More filters" : "Hide filters")
-                </button>
             </div>
 
             <div class="collapse-panel @(FiltersCollapsed ? "is-collapsed" : "is-open")">
-                <div class="advanced-filter-grid">
-                    <div>
-                        <label class="form-label">Type</label>
+                <div class="advanced-filter-shell">
+                    <div class="advanced-filter-header">
+                        <div>
+                            <div class="toolbar-field-caption">Advanced Filters</div>
+                            <div class="advanced-filter-subtitle">Narrow the board without leaving the current view.</div>
+                        </div>
+                    </div>
+
+                    <div class="advanced-filter-grid">
+                        <div class="advanced-filter-item">
+                            <label class="form-label">Type</label>
                         <select class="form-select" @bind:get="Type" @bind:set="OnTypeChanged">
                             <option value="">All</option>
                             @foreach (var item in Types)
@@ -98,59 +88,60 @@
                         </select>
                     </div>
 
-                    <div>
-                        <label class="form-label">Category</label>
-                        <select class="form-select" @bind:get="Category" @bind:set="OnCategoryChanged">
-                            <option value="">All</option>
-                            @foreach (var item in Categories)
-                            {
-                                <option value="@item">@item</option>
-                            }
-                        </select>
-                    </div>
+                        <div class="advanced-filter-item">
+                            <label class="form-label">Category</label>
+                            <select class="form-select" @bind:get="Category" @bind:set="OnCategoryChanged">
+                                <option value="">All</option>
+                                @foreach (var item in Categories)
+                                {
+                                    <option value="@item">@item</option>
+                                }
+                            </select>
+                        </div>
 
-                    <div>
-                        <label class="form-label">Team</label>
-                        <select class="form-select" @bind:get="Team" @bind:set="OnTeamChanged">
-                            <option value="">All</option>
-                            @foreach (var item in Teams)
-                            {
-                                <option value="@item">@item</option>
-                            }
-                        </select>
-                    </div>
+                        <div class="advanced-filter-item">
+                            <label class="form-label">Team</label>
+                            <select class="form-select" @bind:get="Team" @bind:set="OnTeamChanged">
+                                <option value="">All</option>
+                                @foreach (var item in Teams)
+                                {
+                                    <option value="@item">@item</option>
+                                }
+                            </select>
+                        </div>
 
-                    <div>
-                        <label class="form-label">Shift</label>
-                        <select class="form-select" @bind:get="Shift" @bind:set="OnShiftChanged">
-                            <option value="">All</option>
-                            @foreach (var item in Shifts)
-                            {
-                                <option value="@item">@item</option>
-                            }
-                        </select>
-                    </div>
+                        <div class="advanced-filter-item">
+                            <label class="form-label">Shift</label>
+                            <select class="form-select" @bind:get="Shift" @bind:set="OnShiftChanged">
+                                <option value="">All</option>
+                                @foreach (var item in Shifts)
+                                {
+                                    <option value="@item">@item</option>
+                                }
+                            </select>
+                        </div>
 
-                    <div>
-                        <label class="form-label">Due in (hrs)</label>
-                        <select class="form-select" @bind:get="DueInHours" @bind:set="OnDueInHoursChanged">
-                            <option value="0">Off</option>
-                            <option value="2">2</option>
-                            <option value="4">4</option>
-                            <option value="8">8</option>
-                            <option value="24">24</option>
-                        </select>
-                    </div>
+                        <div class="advanced-filter-item">
+                            <label class="form-label">Due in (hrs)</label>
+                            <select class="form-select" @bind:get="DueInHours" @bind:set="OnDueInHoursChanged">
+                                <option value="0">Off</option>
+                                <option value="2">2</option>
+                                <option value="4">4</option>
+                                <option value="8">8</option>
+                                <option value="24">24</option>
+                            </select>
+                        </div>
 
-                    <div class="advanced-filter-checks">
-                        <label class="form-check">
-                            <input class="form-check-input" type="checkbox" @bind:get="OnlyUnassigned" @bind:set="OnOnlyUnassignedChanged" />
-                            <span class="form-check-label">Unassigned only</span>
-                        </label>
-                        <label class="form-check">
-                            <input class="form-check-input" type="checkbox" @bind:get="OnlyOverdue" @bind:set="OnOnlyOverdueChanged" />
-                            <span class="form-check-label">Overdue only</span>
-                        </label>
+                        <div class="advanced-filter-checks">
+                            <label class="form-check">
+                                <input class="form-check-input" type="checkbox" @bind:get="OnlyUnassigned" @bind:set="OnOnlyUnassignedChanged" />
+                                <span class="form-check-label">Unassigned only</span>
+                            </label>
+                            <label class="form-check">
+                                <input class="form-check-input" type="checkbox" @bind:get="OnlyOverdue" @bind:set="OnOnlyOverdueChanged" />
+                                <span class="form-check-label">Overdue only</span>
+                            </label>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -159,11 +150,29 @@
 
     <div class="card mb-3 collaboration-hub">
         <div class="card-body d-flex flex-column gap-3">
-            <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
-                <div>
-                    <div class="text-secondary text-uppercase small fw-semibold">Board View</div>
-                    <div class="fw-bold">@(ActivePreset?.Label ?? "Custom")</div>
-                    <div class="text-secondary small">@(ActivePreset?.Description ?? "Custom filter combination")</div>
+            <div class="board-view-shell">
+                <div class="board-view-primary">
+                    <div class="board-view-eyebrow">Board View</div>
+                    <div class="board-view-title">@(ActivePreset?.Label ?? "Custom")</div>
+                    <div class="board-view-description">@(ActivePreset?.Description ?? "Custom filter combination")</div>
+                </div>
+
+                <div class="board-view-metrics">
+                    <div class="board-view-metric">
+                        <span class="board-view-metric-label">Visible</span>
+                        <strong>@VisibleTaskCount</strong>
+                    </div>
+                    <div class="board-view-metric">
+                        <span class="board-view-metric-label">Conflicts</span>
+                        <strong>@OpenConflictCount</strong>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(FilterSummary) && !string.Equals(FilterSummary, "No active filters", StringComparison.Ordinal))
+                    {
+                        <div class="board-view-metric is-wide">
+                            <span class="board-view-metric-label">Active filters</span>
+                            <strong>@FilterSummary</strong>
+                        </div>
+                    }
                 </div>
             </div>
 
@@ -182,11 +191,6 @@
 </section>
 
 @code {
-    [Parameter] public string CurrentUser { get; set; } = string.Empty;
-    [Parameter] public bool SyncInProgress { get; set; }
-    [Parameter] public EventCallback OnSyncNow { get; set; }
-    [Parameter] public EventCallback OnOpenNewTask { get; set; }
-
     [Parameter] public string Search { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> SearchChanged { get; set; }
     [Parameter] public string Owner { get; set; } = string.Empty;
@@ -212,6 +216,7 @@
     [Parameter] public EventCallback OnToggleFilters { get; set; }
     [Parameter] public int VisibleTaskCount { get; set; }
     [Parameter] public int OpenConflictCount { get; set; }
+    [Parameter] public string FilterSummary { get; set; } = string.Empty;
     [Parameter] public string ActivePresetKey { get; set; } = string.Empty;
     [Parameter] public EventCallback<string> ActivePresetKeyChanged { get; set; }
     [Parameter] public BoardPreset? ActivePreset { get; set; }

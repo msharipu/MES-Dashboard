@@ -15,7 +15,7 @@ public sealed class ConflictInboxService(DatabaseService databaseService, IOutbo
     {
         var conn = await databaseService.GetConnectionAsync();
         var conflicts = await conn.Table<ConflictInboxItem>()
-            .Where(x => x.Status == "Open")
+            .Where(x => x.Status == ConflictInboxStatuses.Open)
             .OrderByDescending(x => x.CreatedAt)
             .ToListAsync();
         return conflicts.Select(x => x.ToContractModel()).ToList();
@@ -26,7 +26,7 @@ public sealed class ConflictInboxService(DatabaseService databaseService, IOutbo
         var conn = await databaseService.GetConnectionAsync();
         await conn.RunInTransactionAsync(sqlConn =>
         {
-            sqlConn.Execute("DELETE FROM ConflictInbox WHERE TaskId = ? AND Status = 'Open'", conflict.TaskId);
+            sqlConn.Execute("DELETE FROM ConflictInbox WHERE TaskId = ? AND Status = ?", conflict.TaskId, ConflictInboxStatuses.Open);
             sqlConn.Insert(conflict.ToPersistenceModel());
         });
     }
@@ -49,14 +49,14 @@ public sealed class ConflictInboxService(DatabaseService databaseService, IOutbo
             task.ServerRowVersion = conflict.ServerRowVersion ?? string.Empty;
             sqlConn.Update(task);
 
-            sqlConn.Execute("DELETE FROM Outbox WHERE EntityType = 'Task' AND EntityId = ?", task.TaskId);
+            sqlConn.Execute("DELETE FROM Outbox WHERE EntityType = ? AND EntityId = ?", SyncEntityTypes.Task, task.TaskId);
             sqlConn.Insert(outboxService.BuildTaskUpsert(
                 task.ToDomainModel(),
-                "Update",
+                SyncOperationTypes.Update,
                 string.IsNullOrWhiteSpace(conflict.Actor) ? "Conflict Resolver" : conflict.Actor,
                 serverTask is null ? null : MapTask(serverTask, task.TaskId, conflict.ServerRowVersion)).ToPersistenceModel());
 
-            conflict.Status = "ResolvedKeepMine";
+            conflict.Status = ConflictInboxStatuses.ResolvedKeepMine;
             conflict.ResolvedAt = DateTime.UtcNow;
             sqlConn.Update(conflict);
         });
@@ -87,9 +87,9 @@ public sealed class ConflictInboxService(DatabaseService databaseService, IOutbo
                 }
             }
 
-            sqlConn.Execute("DELETE FROM Outbox WHERE EntityType = 'Task' AND EntityId = ?", conflict.TaskId);
+            sqlConn.Execute("DELETE FROM Outbox WHERE EntityType = ? AND EntityId = ?", SyncEntityTypes.Task, conflict.TaskId);
 
-            conflict.Status = "ResolvedAcceptServer";
+            conflict.Status = ConflictInboxStatuses.ResolvedAcceptServer;
             conflict.ResolvedAt = DateTime.UtcNow;
             sqlConn.Update(conflict);
         });

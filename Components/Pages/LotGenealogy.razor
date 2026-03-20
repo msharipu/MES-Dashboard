@@ -8,19 +8,20 @@
 <PageTitle>Lot Genealogy</PageTitle>
 
 <div class="lot-genealogy-page">
-    <div class="genealogy-hero">
-        <div>
-            <div class="hero-kicker">Traceability</div>
-            <h1>Lot Genealogy Dashboard</h1>
-            <p>Trace upstream lot relationships from current packaging and panel states back to the earliest assembly boundary.</p>
-        </div>
-        <div class="hero-stat">
-            <span class="hero-stat-label">Resolved Root</span>
-            <strong>@(result?.ResolvedLotId ?? "Not loaded")</strong>
-        </div>
-    </div>
+    <AppPageHero Eyebrow="Traceability"
+                 Title="Lot Genealogy Dashboard"
+                 Subtitle="Trace upstream lot relationships from current packaging and panel states back to the earliest assembly boundary."
+                 Chips="@GenealogyHeroChips">
+        <Actions>
+            <div class="hero-stat">
+                <span class="hero-stat-label">Resolved Root</span>
+                <strong>@(result?.ResolvedLotId ?? "Not loaded")</strong>
+            </div>
+        </Actions>
+    </AppPageHero>
 
-    <div class="search-card">
+    <AppSectionCard Title="Search and export"
+                    Subtitle="Use LOT_ID, WAFER_ID, or BOX_ID as the entry point, then export the reconstructed branch when needed.">
         <div class="search-grid">
             <div>
                 <label class="form-label">Search Type</label>
@@ -52,7 +53,7 @@
                 </button>
             </div>
         </div>
-    </div>
+    </AppSectionCard>
 
     @if (!string.IsNullOrWhiteSpace(errorMessage))
     {
@@ -177,6 +178,13 @@
 
 @code {
     private const int DefaultMaxDepth = LotGenealogySearchRequest.DefaultMaxDepth;
+    private IReadOnlyList<string> GenealogyHeroChips =>
+    [
+        "Upstream branch tracing",
+        $"Default depth {DefaultMaxDepth}",
+        "CSV export ready",
+        "Panel and assembly linkage"
+    ];
     private GenealogySearchType searchType = GenealogySearchType.LotId;
     private string searchValue = string.Empty;
     private string? maxDepthText = DefaultMaxDepth.ToString();

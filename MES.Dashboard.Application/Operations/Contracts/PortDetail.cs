@@ -2,6 +2,8 @@ namespace MES.Dashboard.Application.Operations.Contracts;
 
 public class PortDetail
 {
+    public const string ContextName = OperationsBoundedContexts.ToolUtilization;
+
     public string AscObjId { get; set; } = string.Empty;
     public string RsvObjId { get; set; } = string.Empty;
     public string PortCmf1 { get; set; } = string.Empty;

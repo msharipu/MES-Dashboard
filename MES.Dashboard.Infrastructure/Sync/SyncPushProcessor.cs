@@ -24,7 +24,7 @@ public sealed class SyncPushProcessor(
         {
             var batchSize = Math.Max(options.PushBatchSize, 1);
             var outboxItems = await conn.Table<OutboxItem>()
-                .Where(x => x.Status == "Pending")
+                .Where(x => x.Status == OutboxStatuses.Pending)
                 .OrderBy(x => x.CreatedAt)
                 .Take(batchSize)
                 .ToListAsync();
@@ -52,14 +52,14 @@ public sealed class SyncPushProcessor(
                 "Sync push processed batch {BatchId}. Requested={Requested} Applied={Applied} Conflict={Conflicts} Rejected={Rejected}",
                 request.BatchId,
                 outboxItems.Count,
-                response.Results.Count(x => x.Outcome == "Applied"),
-                response.Results.Count(x => x.Outcome == "Conflict"),
-                response.Results.Count(x => x.Outcome == "Rejected"));
+                response.Results.Count(x => x.Outcome == SyncOperationOutcomes.Applied),
+                response.Results.Count(x => x.Outcome == SyncOperationOutcomes.Conflict),
+                response.Results.Count(x => x.Outcome == SyncOperationOutcomes.Rejected));
 
             await conn.RunInTransactionAsync(sqlConn =>
             {
                 var byTask = response.Results
-                    .Where(x => x.Outcome == "Applied" && !string.IsNullOrWhiteSpace(x.ServerRowVersion))
+                    .Where(x => x.Outcome == SyncOperationOutcomes.Applied && !string.IsNullOrWhiteSpace(x.ServerRowVersion))
                     .ToDictionary(x => x.TaskId, x => x.ServerRowVersion!, EqualityComparer<Guid>.Default);
 
                 foreach (var result in response.Results)
@@ -71,20 +71,20 @@ public sealed class SyncPushProcessor(
 
                     var nextStatus = result.Outcome switch
                     {
-                        "Applied" => "Processed",
-                        "Conflict" => "Conflict",
-                        "Rejected" => "Rejected",
-                        _ => "Rejected"
+                        SyncOperationOutcomes.Applied => OutboxStatuses.Processed,
+                        SyncOperationOutcomes.Conflict => OutboxStatuses.Conflict,
+                        SyncOperationOutcomes.Rejected => OutboxStatuses.Failed,
+                        _ => OutboxStatuses.Failed
                     };
 
                     sqlConn.Execute(
                         "UPDATE Outbox SET Status = ?, ProcessedAt = ?, RetryCount = ? WHERE OutboxId = ?",
                         nextStatus,
                         DateTime.UtcNow,
-                        nextStatus == "Processed" ? outbox.RetryCount : outbox.RetryCount + 1,
+                        nextStatus == OutboxStatuses.Processed ? outbox.RetryCount : outbox.RetryCount + 1,
                         outbox.OutboxId);
 
-                    if (nextStatus == "Processed")
+                    if (nextStatus == OutboxStatuses.Processed)
                     {
                         sqlConn.Execute("DELETE FROM ConflictInbox WHERE TaskId = ?", result.TaskId);
                     }
@@ -96,7 +96,7 @@ public sealed class SyncPushProcessor(
                 }
             });
 
-            foreach (var result in response.Results.Where(x => x.Outcome == "Conflict"))
+            foreach (var result in response.Results.Where(x => x.Outcome == SyncOperationOutcomes.Conflict))
             {
                 if (!byOutbox.TryGetValue(result.OperationId, out var outbox))
                 {
@@ -108,7 +108,7 @@ public sealed class SyncPushProcessor(
                     ConflictId = Guid.NewGuid(),
                     TaskId = result.TaskId,
                     OutboxId = outbox.OutboxId,
-                    Status = "Open",
+                    Status = ConflictInboxStatuses.Open,
                     OperationType = outbox.OperationType,
                     Message = result.Message,
                     ConflictFieldsJson = JsonSerializer.Serialize(result.ConflictFields),
@@ -121,7 +121,7 @@ public sealed class SyncPushProcessor(
                 telemetryService.RecordConflict();
             }
 
-            if (response.Results.All(x => x.Outcome != "Applied"))
+            if (response.Results.All(x => x.Outcome != SyncOperationOutcomes.Applied))
             {
                 return;
             }
@@ -130,7 +130,7 @@ public sealed class SyncPushProcessor(
 
     private static ClientTaskChangeDto MapOutboxToChange(OutboxItem item)
     {
-        if (item.OperationType.Equals("Delete", StringComparison.OrdinalIgnoreCase))
+        if (item.OperationType.Equals(SyncOperationTypes.Delete, StringComparison.OrdinalIgnoreCase))
         {
             var payload = JsonSerializer.Deserialize<TaskDeleteOutboxPayloadDto>(item.PayloadJson)
                 ?? throw new InvalidOperationException($"Invalid outbox payload for delete {item.OutboxId}.");
@@ -138,7 +138,7 @@ public sealed class SyncPushProcessor(
             return new ClientTaskChangeDto
             {
                 OperationId = item.OutboxId,
-                OperationType = "Delete",
+                OperationType = SyncOperationTypes.Delete,
                 TaskId = payload.TaskId,
                 BaseRowVersion = payload.BaseRowVersion,
                 Actor = payload.Actor,
@@ -180,7 +180,7 @@ public sealed class SyncPushProcessor(
 
     private static string ExtractActor(OutboxItem item)
     {
-        if (item.OperationType.Equals("Delete", StringComparison.OrdinalIgnoreCase))
+        if (item.OperationType.Equals(SyncOperationTypes.Delete, StringComparison.OrdinalIgnoreCase))
         {
             return JsonSerializer.Deserialize<TaskDeleteOutboxPayloadDto>(item.PayloadJson)?.Actor ?? "Unknown";
         }

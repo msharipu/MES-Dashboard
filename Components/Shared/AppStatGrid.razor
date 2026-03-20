@@ -1,0 +1,17 @@
+<div class="app-stat-grid">
+    @foreach (var card in Items)
+    {
+        <div class="app-stat-card app-shell-surface">
+            <div class="app-stat-card__label">@card.Label</div>
+            <div class="app-stat-card__value @(card.ValueClass ?? string.Empty)">@card.Value</div>
+            @if (!string.IsNullOrWhiteSpace(card.Description))
+            {
+                <div class="app-stat-card__meta">@card.Description</div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public IReadOnlyList<AppStatCardModel> Items { get; set; } = Array.Empty<AppStatCardModel>();
+}

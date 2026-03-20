@@ -7,6 +7,8 @@ namespace MES.Dashboard.Infrastructure.Oracle;
 
 public sealed class ToolQueryService(IMesRepository repo) : IToolQueryService
 {
+    public const string ContextName = OracleServiceContexts.ToolUtilization;
+
     private const string GetResourceAndPortByResourceIdSql = @"
 SELECT
   ras.RES_ID, ras.RES_DESC, ras.RES_TYPE,

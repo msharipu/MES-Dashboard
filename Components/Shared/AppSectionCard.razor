@@ -1,0 +1,35 @@
+<section class="app-section-card app-shell-surface">
+    @if (!string.IsNullOrWhiteSpace(Title) || !string.IsNullOrWhiteSpace(Subtitle) || HeaderActions is not null)
+    {
+        <div class="app-section-card__header">
+            <div>
+                @if (!string.IsNullOrWhiteSpace(Title))
+                {
+                    <div class="app-section-title">@Title</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Subtitle))
+                {
+                    <div class="app-section-caption">@Subtitle</div>
+                }
+            </div>
+
+            @if (HeaderActions is not null)
+            {
+                <div class="app-section-card__actions">
+                    @HeaderActions
+                </div>
+            }
+        </div>
+    }
+
+    <div class="app-section-card__body">
+        @ChildContent
+    </div>
+</section>
+
+@code {
+    [Parameter] public string Title { get; set; } = string.Empty;
+    [Parameter] public string Subtitle { get; set; } = string.Empty;
+    [Parameter] public RenderFragment? HeaderActions { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

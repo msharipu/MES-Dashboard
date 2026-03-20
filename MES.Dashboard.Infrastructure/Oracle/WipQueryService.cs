@@ -5,6 +5,8 @@ namespace MES.Dashboard.Infrastructure.Oracle;
 
 public sealed class WipQueryService : IWipQueryService
 {
+    public const string ContextName = OracleServiceContexts.WipTracking;
+
     public Task<List<WipRow>> GetWipAsync()
     {
         var result = new List<WipRow>

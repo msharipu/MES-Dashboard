@@ -2,6 +2,7 @@ namespace MES.Dashboard.Application.Operations.Genealogy.Contracts;
 
 public sealed class LotGenealogySearchRequest
 {
+    public const string ContextName = GenealogyBoundedContexts.Genealogy;
     public const int DefaultMaxDepth = 6;
 
     public GenealogySearchType SearchType { get; init; }
@@ -14,6 +15,7 @@ public sealed class LotGenealogySearchRequest
 
 public sealed class LotGenealogyExportRequest
 {
+    public const string ContextName = GenealogyBoundedContexts.Genealogy;
     public GenealogySearchType SearchType { get; init; }
     public string SearchValue { get; init; } = string.Empty;
     public bool IncludeLoss { get; init; } = true;

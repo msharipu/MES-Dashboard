@@ -1,272 +1,505 @@
-﻿/* ===========================
-   1. THEME ROOT VARIABLES
+/* ===========================
+   1. DESIGN TOKENS
    =========================== */
 
-/* Light Theme */
-:root[data-bs-theme="light"] {
-    --tblr-body-bg: #f5f7fb !important;
-    --tblr-card-bg: #ffffff !important;
-    --tblr-body-color: #1f2937 !important; /* dark gray text */
-    --tblr-secondary-color: #6b7280 !important; /* muted text */
-    --tblr-border-color: #e2e8f0 !important;
+:root {
+    color-scheme: light;
+    --app-font-sans: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    --app-font-display: "Inter", "Segoe UI Semibold", "Segoe UI", sans-serif;
+    --app-radius-xs: 8px;
+    --app-radius-sm: 12px;
+    --app-radius-md: 18px;
+    --app-radius-lg: 26px;
+    --app-shadow-sm: 0 10px 30px rgba(15, 23, 42, 0.06);
+    --app-shadow-md: 0 20px 60px rgba(15, 23, 42, 0.10);
+    --app-shell-width: 282px;
+    --app-shell-width-collapsed: 84px;
+    --app-topbar-height: 76px;
+    --app-content-max-width: 1600px;
+    --app-space-1: 0.25rem;
+    --app-space-2: 0.5rem;
+    --app-space-3: 0.75rem;
+    --app-space-4: 1rem;
+    --app-space-5: 1.5rem;
+    --app-space-6: 2rem;
+    --app-space-7: 2.5rem;
 }
 
-/* Dark Theme */
+:root,
+:root[data-bs-theme="light"] {
+    color-scheme: light;
+    --app-bg: #edf2f8;
+    --app-bg-accent: radial-gradient(circle at top left, rgba(14, 116, 144, 0.14), transparent 32%), radial-gradient(circle at top right, rgba(249, 115, 22, 0.14), transparent 28%), linear-gradient(180deg, #f7fafc 0%, #edf2f8 100%);
+    --app-surface: rgba(255, 255, 255, 0.82);
+    --app-surface-strong: #ffffff;
+    --app-surface-muted: #eef3f8;
+    --app-border: rgba(148, 163, 184, 0.22);
+    --app-border-strong: rgba(148, 163, 184, 0.34);
+    --app-text: #142132;
+    --app-text-soft: #5d6b7d;
+    --app-text-muted: #7c8999;
+    --app-nav-surface: rgba(16, 24, 39, 0.94);
+    --app-nav-border: rgba(255, 255, 255, 0.08);
+    --app-nav-text: rgba(236, 244, 255, 0.84);
+    --app-nav-text-strong: #ffffff;
+    --app-nav-hover: rgba(255, 255, 255, 0.09);
+    --app-nav-active: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(45, 212, 191, 0.18));
+    --app-primary: #0f7b9c;
+    --app-primary-strong: #0b5f78;
+    --app-primary-soft: rgba(15, 123, 156, 0.12);
+    --app-danger-soft: rgba(220, 38, 38, 0.10);
+    --app-warning-soft: rgba(245, 158, 11, 0.16);
+    --app-success-soft: rgba(34, 197, 94, 0.16);
+    --app-overlay: rgba(15, 23, 42, 0.40);
+    --tblr-body-bg: var(--app-bg) !important;
+    --tblr-card-bg: var(--app-surface-strong) !important;
+    --tblr-body-color: var(--app-text) !important;
+    --tblr-secondary-color: var(--app-text-soft) !important;
+    --tblr-border-color: var(--app-border) !important;
+}
+
 :root[data-bs-theme="dark"] {
-    --tblr-body-bg: #1c1f26 !important;
-    --tblr-card-bg: #23262e !important;
-    --tblr-body-color: #e2e8f0 !important; /* light text */
-    --tblr-secondary-color: #94a3b8 !important; /* muted text */
-    --tblr-border-color: rgba(148,163,184,0.35) !important;
+    color-scheme: dark;
+    --app-bg: #0f1724;
+    --app-bg-accent: radial-gradient(circle at top left, rgba(45, 212, 191, 0.10), transparent 28%), radial-gradient(circle at top right, rgba(56, 189, 248, 0.12), transparent 32%), linear-gradient(180deg, #111b2a 0%, #0f1724 100%);
+    --app-surface: rgba(15, 23, 42, 0.78);
+    --app-surface-strong: #162132;
+    --app-surface-muted: #1a273a;
+    --app-border: rgba(148, 163, 184, 0.18);
+    --app-border-strong: rgba(148, 163, 184, 0.28);
+    --app-text: #e5edf8;
+    --app-text-soft: #95a4b8;
+    --app-text-muted: #7a8798;
+    --app-nav-surface: rgba(6, 11, 22, 0.92);
+    --app-nav-border: rgba(255, 255, 255, 0.06);
+    --app-nav-text: rgba(227, 237, 247, 0.74);
+    --app-nav-text-strong: #ffffff;
+    --app-nav-hover: rgba(255, 255, 255, 0.07);
+    --app-nav-active: linear-gradient(135deg, rgba(56, 189, 248, 0.20), rgba(20, 184, 166, 0.18));
+    --app-primary: #38bdf8;
+    --app-primary-strong: #7dd3fc;
+    --app-primary-soft: rgba(56, 189, 248, 0.16);
+    --app-danger-soft: rgba(248, 113, 113, 0.12);
+    --app-warning-soft: rgba(251, 191, 36, 0.14);
+    --app-success-soft: rgba(74, 222, 128, 0.14);
+    --app-overlay: rgba(2, 6, 23, 0.56);
+    --tblr-body-bg: var(--app-bg) !important;
+    --tblr-card-bg: var(--app-surface-strong) !important;
+    --tblr-body-color: var(--app-text) !important;
+    --tblr-secondary-color: var(--app-text-soft) !important;
+    --tblr-border-color: var(--app-border) !important;
     --tblr-table-bg: transparent;
 }
 
-/* Global body */
-body {
-    background: var(--tblr-body-bg);
-    color: var(--tblr-body-color);
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-
-
 /* ===========================
-   2. SIDEBAR & NAVIGATION
+   2. GLOBAL FOUNDATION
    =========================== */
 
-/* Sidebar width is controlled in layout via inline style; here we do visual tweaks */
+html,
+body {
+    min-height: 100%;
+}
+
+html {
+    background: var(--app-bg);
+}
+
+body {
+    margin: 0;
+    background: var(--app-bg-accent);
+    color: var(--app-text);
+    font-family: var(--app-font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4, h5, h6,
+.display-1, .display-2, .display-3, .display-4,
+.page-title {
+    font-family: var(--app-font-display);
+    letter-spacing: -0.03em;
+}
+
+#app {
+    min-height: 100vh;
+}
+
+a {
+    color: var(--app-primary);
+}
+
+a:hover {
+    color: var(--app-primary-strong);
+}
+
+.page-body,
+.page-wrapper,
+.container-fluid {
+    background: transparent;
+}
+
+.card,
+.modal-content,
+.dropdown-menu,
+.offcanvas,
+.alert {
+    border-color: var(--app-border) !important;
+}
+
+.card,
+.modal-content,
+.offcanvas,
+.dropdown-menu {
+    background: var(--app-surface) !important;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    box-shadow: var(--app-shadow-sm);
+}
+
+.card {
+    border-radius: var(--app-radius-md);
+}
+
+.modal-content {
+    border-radius: var(--app-radius-lg);
+}
+
+.text-secondary,
+.text-muted {
+    color: var(--app-text-soft) !important;
+}
+
+.border,
+.border-top,
+.border-bottom,
+.border-start,
+.border-end {
+    border-color: var(--app-border) !important;
+}
+
+/* ===========================
+   3. FORMS, BUTTONS, BADGES
+   =========================== */
+
+.form-control,
+.form-select,
+.input-group-text {
+    background: var(--app-surface-strong) !important;
+    color: var(--app-text) !important;
+    border-color: var(--app-border) !important;
+    border-radius: var(--app-radius-sm);
+}
+
+.form-control::placeholder {
+    color: var(--app-text-muted) !important;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: rgba(56, 189, 248, 0.42) !important;
+    box-shadow: 0 0 0 0.2rem rgba(56, 189, 248, 0.14) !important;
+}
+
+.btn {
+    border-radius: 999px;
+    font-weight: 600;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--app-primary), var(--app-primary-strong));
+    border-color: transparent;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    border-color: transparent;
+}
+
+.btn-outline-secondary,
+.btn-outline-primary,
+.btn-outline-dark,
+.btn-outline-warning {
+    border-color: var(--app-border-strong);
+}
+
+.badge {
+    border-radius: 999px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+/* ===========================
+   4. TABLES
+   =========================== */
+
+table,
+.table,
+.card-table {
+    color: var(--app-text) !important;
+}
+
+.table thead th {
+    color: var(--app-text-soft) !important;
+    font-weight: 700 !important;
+    background: transparent !important;
+    border-bottom: 1px solid var(--app-border-strong) !important;
+}
+
+.table tbody tr:nth-child(even) {
+    background-color: rgba(148, 163, 184, 0.04) !important;
+}
+
+.table-hover tbody tr:hover {
+    background-color: rgba(56, 189, 248, 0.09) !important;
+}
+
+/* ===========================
+   5. LEGACY / SHARED NAV HELPERS
+   =========================== */
+
 .navbar-vertical {
     padding-top: 0.75rem;
 }
 
-    /* Align nav items left, icons + text */
-    .navbar-vertical .navbar-nav {
-        padding-left: 0.75rem !important;
-    }
+.navbar-vertical .navbar-nav {
+    padding-left: 0.75rem !important;
+}
 
-    .navbar-vertical .nav-link {
-        display: flex;
-        align-items: center;
-        gap: .5rem;
-        padding: .55rem .75rem;
-        border-radius: 6px;
-        text-align: left !important;
-        justify-content: flex-start !important;
-        color: #b0c4d9; /* sidebar text */
-        font-size: 0.95rem;
-    }
+.navbar-vertical .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 14px;
+    text-align: left !important;
+    justify-content: flex-start !important;
+    color: var(--app-nav-text);
+    font-size: 0.96rem;
+    transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
 
-        .navbar-vertical .nav-link span {
-            text-align: left !important;
-        }
+.navbar-vertical .nav-link:hover {
+    background: var(--app-nav-hover);
+    color: var(--app-nav-text-strong);
+}
 
-        .navbar-vertical .nav-link:hover {
-            background: rgba(255,255,255,0.08);
-        }
+.navbar-vertical .nav-link.active {
+    background: var(--app-nav-active);
+    color: var(--app-nav-text-strong) !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
 
-        .navbar-vertical .nav-link.active {
-            background: rgba(255,255,255,0.16);
-            color: #ffffff !important;
-        }
-
-/* Icon spacing */
 .nav-link-icon {
-    font-size: 1.3rem;
-    width: 1.8rem;
+    font-size: 1.2rem;
+    width: 1.5rem;
     text-align: center;
 }
 
-/* Top navbar (header) can stay mostly Tabler default; small tweak for theme button */
-.navbar .btn-light i {
-    font-size: 1.2rem;
-}
-
-
-/* ===========================
-   3. CARDS & KPI LOOK
-   =========================== */
-
-.card {
-    background-color: var(--tblr-card-bg) !important;
-    border-color: var(--tblr-border-color) !important;
-}
-
-    .card.card-sm .card-body {
-        padding: 0.75rem 1rem;
-    }
-
-.page-title {
-    margin-bottom: 0.75rem;
-}
-
-
-/* ===========================
-   4. BADGES (STATUS CHIPS)
-   =========================== */
-
-.badge {
-    color: #ffffff !important;
-    font-weight: 600;
-    border-radius: 999px;
-    padding: 0.2rem 0.6rem;
-    font-size: 0.75rem;
-    /*cursor: help;*/
-}
-
-    /* Compact status badge for ResCtrlMode */
-    .badge-status {
-        color: #ffffff !important;
-        padding: 0.15rem 0.45rem !important;
-        min-width: 2.2rem; /* keeps OF / OR centered */
-        text-align: center;
-        font-size: 0.75rem;
-        line-height: 1.2;
-        border-radius: 6px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        white-space: nowrap;
-    }
-
-    /* Generic colors */
-    .badge.bg-blue {
-        background-color: #1c7ed6 !important;
-    }
-
-    .badge.bg-red {
-        background-color: #fa5252 !important;
-    }
-
-    .badge.bg-green {
-        background-color: #40c057 !important;
-    }
-
-    .badge.bg-yellow {
-        background-color: #fab005 !important;
-    }
-
-/* MES-specific semantic badges */
-.badge-wip {
-    background-color: #228be6 !important;
-}
-
-.badge-hold {
-    background-color: #e03131 !important;
-}
-
-.badge-complete {
-    background-color: #37b24d !important;
-}
-
-.badge-wait {
-    background-color: #f59f00 !important;
-}
-
-/* Sticky legend bar for Tool Utilization page */
 .legend-sticky {
     position: sticky;
-    top: 0; /* stick to top of scroll area */
-    z-index: 1020; /* above cards */
-    background: var(--tblr-body-bg);
+    top: 0;
+    z-index: 1020;
+    background: var(--app-bg);
     padding-top: 0.5rem;
 }
 
-
 /* ===========================
-   5. TABLES (WIP, CEIS, Home, etc.)
+   6. HELPERS
    =========================== */
 
-/* Ensure all Tabler tables inherit themed text color */
-table, .table, .card-table {
-    color: var(--tblr-body-color) !important;
+.app-shell-surface {
+    background: var(--app-surface);
+    border: 1px solid var(--app-border);
+    border-radius: var(--app-radius-md);
+    box-shadow: var(--app-shadow-sm);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
 }
 
-    /* Row backgrounds */
-    .table tbody tr {
-        background-color: transparent !important;
+.app-page-section {
+    margin-bottom: var(--app-space-5);
+}
+
+.app-section-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--app-text);
+}
+
+.app-section-caption {
+    color: var(--app-text-soft);
+    font-size: 0.92rem;
+}
+
+.app-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: 999px;
+    background: var(--app-surface-muted);
+    color: var(--app-text-soft);
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+
+.page-enter {
+    animation: page-enter 280ms ease;
+}
+
+.app-page-hero {
+    padding: clamp(1.25rem, 3vw, 2rem);
+    margin-bottom: 1rem;
+}
+
+.app-page-hero__content {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1.5rem;
+}
+
+.app-page-hero__copy {
+    min-width: 0;
+}
+
+.app-page-hero__eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--app-primary);
+    margin-bottom: 0.65rem;
+}
+
+.app-page-hero__title {
+    margin: 0;
+    font-size: clamp(1.7rem, 4vw, 2.8rem);
+    line-height: 1;
+    color: var(--app-text);
+}
+
+.app-page-hero__subtitle {
+    margin: 0.9rem 0 0;
+    max-width: 62ch;
+    color: var(--app-text-soft);
+    font-size: 1rem;
+    line-height: 1.6;
+}
+
+.app-page-hero__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.app-page-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: flex-end;
+}
+
+.app-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.app-stat-card {
+    grid-column: span 12;
+    padding: 1.1rem 1.15rem;
+}
+
+.app-stat-card__label {
+    color: var(--app-text-soft);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.app-stat-card__value {
+    margin-top: 0.55rem;
+    font-size: clamp(1.7rem, 4vw, 2.3rem);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--app-text);
+}
+
+.app-stat-card__meta {
+    margin-top: 0.45rem;
+    color: var(--app-text-soft);
+    font-size: 0.9rem;
+}
+
+.app-section-card {
+    margin-bottom: 1rem;
+}
+
+.app-section-card__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1rem 1.1rem 0;
+}
+
+.app-section-card__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.app-section-card__body {
+    padding: 1rem 1.1rem 1.1rem;
+}
+
+@keyframes page-enter {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
     }
 
-/* Hover highlight */
-.table-hover tbody tr:hover {
-    background-color: rgba(15, 23, 42, 0.03) !important; /* light tweak overridden below for dark */
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
-
-/* --- Light Mode Table Header & Stripes --- */
-:root[data-bs-theme="light"] .table thead th {
-    color: #1f2937 !important; /* near black */
-    font-weight: 600 !important;
-    background: #f1f5f9 !important; /* light grey header */
-    border-bottom: 2px solid #e2e8f0 !important;
-}
-
-:root[data-bs-theme="light"] .table tbody tr:nth-child(even) {
-    background-color: #f9fafb !important;
-}
-
-:root[data-bs-theme="light"] .table-hover tbody tr:hover {
-    background-color: #e5f0ff !important;
-}
-
-/* --- Dark Mode Table Header & Stripes --- */
-:root[data-bs-theme="dark"] .table thead th {
-    color: #e2e8f0 !important;
-    font-weight: 600 !important;
-    background: rgba(255,255,255,0.05) !important;
-    border-bottom: 1px solid rgba(255,255,255,0.08) !important;
-}
-
-:root[data-bs-theme="dark"] .table tbody tr:nth-child(even) {
-    background-color: rgba(255,255,255,0.03) !important;
-}
-
-:root[data-bs-theme="dark"] .table-hover tbody tr:hover {
-    background-color: rgba(255,255,255,0.08) !important;
-}
-
 
 /* ===========================
-   6. MODALS (CEIS details, Tool details)
+   7. MOBILE TUNING
    =========================== */
 
-.modal-content {
-    background-color: var(--tblr-card-bg) !important;
-    color: var(--tblr-body-color) !important;
-    border-color: var(--tblr-border-color) !important;
-}
-
-.modal-backdrop.show {
-    opacity: .35;
-}
-
-
-/* ===========================
-   7. SMALL UTILITY TWEAKS
-   =========================== */
-
-/* make page background consistent */
-.page-body, .page-wrapper {
-    background: var(--tblr-body-bg);
-}
-
-/* Muted text class - used in Port cards & KPIs */
-.text-secondary {
-    color: var(--tblr-secondary-color) !important;
-}
-
-/* Keep inputs readable in dark mode */
-:root[data-bs-theme="dark"] .form-control,
-:root[data-bs-theme="dark"] .form-select {
-    background-color: #111827 !important;
-    color: #e5e7eb !important;
-    border-color: #4b5563 !important;
-}
-
-    :root[data-bs-theme="dark"] .form-control::placeholder {
-        color: #6b7280 !important;
+@media (max-width: 991.98px) {
+    body {
+        background-attachment: scroll;
     }
 
-/* Fix checkbox label alignment in WIP auto-refresh */
-.form-check-input {
-    margin-top: 0.2rem;
+    .card,
+    .modal-content {
+        border-radius: var(--app-radius-sm);
+    }
+
+    .app-page-hero__content {
+        flex-direction: column;
+    }
+
+    .app-page-hero__actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
 }
 
+@media (min-width: 768px) {
+    .app-stat-card {
+        grid-column: span 6;
+    }
+}
 
+@media (min-width: 1200px) {
+    .app-stat-card {
+        grid-column: span 3;
+    }
+}

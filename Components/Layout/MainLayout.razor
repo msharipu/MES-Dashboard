@@ -2,100 +2,75 @@
 @implements IDisposable
 @inject NavigationManager Nav
 @inject StartupStateService StartupState
+@inject IJSRuntime JS
 
-<div class="page">
-
-
-
-    <!-- LEFT SIDEBAR -->
-    <aside class="navbar navbar-vertical navbar-expand-lg navbar-dark bg-dark"
-           data-bs-theme="dark"
-           style="width:260px; min-height:100vh; position:fixed; top:0; left:0;">
-
-        <div class="container-fluid">
-            <div class="navbar-brand text-center py-3 text-white">
-                <h1 class="m-0">MES Dashboard</h1>
+<div class="app-shell @(isNavOpen ? "shell-nav-open" : string.Empty)">
+    <aside class="app-sidebar">
+        <div class="app-sidebar__surface">
+            <div class="app-sidebar__brand">
+                <div class="app-sidebar__brand-mark">
+                    <i class="ti ti-building-factory-2"></i>
+                </div>
+                <div>
+                    <div class="app-sidebar__eyebrow">Operations Console</div>
+                    <div class="app-sidebar__title">MES Dashboard</div>
+                </div>
             </div>
 
+            <div class="app-sidebar__section-label">Primary</div>
+            <nav class="app-sidebar__nav">
+                @foreach (var item in PrimaryNavItems)
+                {
+                    <NavLink class="app-sidebar__link" href="@item.Href" Match="@(item.MatchAll ? NavLinkMatch.All : NavLinkMatch.Prefix)" @onclick="CloseNavForMobile">
+                        <span class="app-sidebar__link-icon"><i class="@item.Icon"></i></span>
+                        <span class="app-sidebar__link-copy">
+                            <span class="app-sidebar__link-title">@item.Label</span>
+                            <span class="app-sidebar__link-caption">@item.Caption</span>
+                        </span>
+                    </NavLink>
+                }
+            </nav>
 
-            <div class="navbar-nav flex-column">
-                <NavLink class="nav-link" href="/" Match="NavLinkMatch.All">
-                    <i class="ti ti-home nav-link-icon"></i>
-                    <span class="nav-link-title">Home</span>
-                </NavLink>
+            <div class="app-sidebar__section-label">Support</div>
+            <nav class="app-sidebar__nav">
+                @foreach (var item in SupportNavItems)
+                {
+                    <NavLink class="app-sidebar__link" href="@item.Href" Match="@(item.MatchAll ? NavLinkMatch.All : NavLinkMatch.Prefix)" @onclick="CloseNavForMobile">
+                        <span class="app-sidebar__link-icon"><i class="@item.Icon"></i></span>
+                        <span class="app-sidebar__link-copy">
+                            <span class="app-sidebar__link-title">@item.Label</span>
+                            <span class="app-sidebar__link-caption">@item.Caption</span>
+                        </span>
+                    </NavLink>
+                }
+            </nav>
 
-                <NavLink class="nav-link" href="/tool-utilization">
-                    <i class="ti ti-tools nav-link-icon"></i>
-                    <span class="nav-link-title">Tool Utilization</span>
-                </NavLink>
+            <div class="app-sidebar__footer">
+                <div class="app-sidebar__user">
+                    <div class="app-sidebar__user-avatar">@GetInitials(LoggedInUser)</div>
+                    <div>
+                        <div class="app-sidebar__user-name">@LoggedInUser</div>
+                        <div class="app-sidebar__user-role">MES Engineering</div>
+                    </div>
+                </div>
 
-                <NavLink class="nav-link" href="/wiptrack">
-                    <i class="ti ti-activity nav-link-icon"></i>
-                    <span class="nav-link-title">WIP Tracking</span>
-                </NavLink>
-
-                <NavLink class="nav-link" href="/ceis-msglogs">
-                    <i class="ti ti-report nav-link-icon"></i>
-                    <span class="nav-link-title">CEIS Message Logs</span>
-                </NavLink>
-
-                <NavLink class="nav-link" href="/lot-genealogy">
-                    <i class="ti ti-git-branch nav-link-icon"></i>
-                    <span class="nav-link-title">Lot Genealogy</span>
-                </NavLink>
-
-                <NavLink class="nav-link" href="/taskboard">
-                    <i class="ti ti-report nav-link-icon"></i>
-                    <span class="nav-link-title">Task Board</span>
-                </NavLink>
-
-                <NavLink class="nav-link" href="/sync-diagnostics">
-                    <i class="ti ti-heart-rate-monitor nav-link-icon"></i>
-                    <span class="nav-link-title">Sync Diagnostics</span>
-                </NavLink>
+                <button class="btn app-theme-toggle" type="button" title="Toggle theme" @onclick="ToggleTheme">
+                    <i class="ti @(isDark ? "ti-sun-high" : "ti-moon-stars")"></i>
+                    <span>@(isDark ? "Light tone" : "Dark tone")</span>
+                </button>
             </div>
         </div>
     </aside>
 
+    <div class="app-shell__scrim @(isNavOpen ? "is-visible" : string.Empty)" @onclick="CloseNavForMobile"></div>
 
-    <!-- MAIN PAGE WRAPPER -->
-    <div class="page-wrapper" style="margin-left:260px;">
+    <div class="app-main">
+        <button class="btn app-nav-toggle" type="button" @onclick="ToggleNav" title="Open navigation">
+            <i class="ti ti-menu-2"></i>
+        </button>
 
-        <!-- TOP HEADER -->
-        <header class="navbar navbar-expand-md border-bottom bg-body sticky-top">
-            <div class="container-fluid">
-                <div class="d-flex align-items-center justify-content-between w-100">
-
-                    <!-- Left: Page Title -->
-                    <div>
-                        <div class="h2 m-0">@CurrentPageTitle</div>
-                        @if (!string.IsNullOrWhiteSpace(CurrentPageSubtitle))
-                        {
-                            <div class="text-secondary">@CurrentPageSubtitle</div>
-                        }
-                    </div>
-
-                    <!-- Right: signed-in user + theme -->
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="text-secondary">
-                            Signed in as <b>@LoggedInUser</b>
-                        </div>
-
-                        <button class="btn btn-outline-secondary"
-                                type="button"
-                                title="Toggle theme"
-                                @onclick="ToggleTheme">
-                            <i class="ti @(isDark ? "ti-sun" : "ti-moon")"></i>
-                        </button>
-                    </div>
-
-                </div>
-            </div>
-        </header>
-
-        <!-- MAIN BODY -->
-        <div class="page-body">
-            <div class="container-fluid pt-1 pb-4">
+        <main class="app-page-shell page-enter">
+            <div class="app-page-shell__inner">
                 @if (StartupState.IsInitializing || !string.IsNullOrWhiteSpace(StartupState.InitializationError))
                 {
                     <div class="startup-banner alert @(StartupState.IsInitializing ? "alert-info" : "alert-danger") d-flex align-items-center justify-content-between gap-3" role="alert">
@@ -113,74 +88,94 @@
 
                 @Body
             </div>
-        </div>
-
+        </main>
     </div>
 </div>
 
 @code {
-    bool isDark = false;
+    private bool isDark;
+    private bool isNavOpen;
+    private string LoggedInUser = "MES Eng";
 
-    string LoggedInUser = "MES Eng";
+    private IReadOnlyList<NavItem> PrimaryNavItems =>
+    [
+        new("/", "Home", "ti ti-home-2", "Overview and launch points", true),
+        new("/tool-utilization", "Tool Utilization", "ti ti-hexagon-3d", "Live fleet health and diagnostics"),
+        new("/lot-genealogy", "Lot Genealogy", "ti ti-git-merge", "Traceability and genealogy export"),
+        new("/taskboard", "Task Board", "ti ti-layout-kanban", "Collaboration, handoff, and task flow")
+    ];
 
-    string CurrentPageTitle => GetTitle(Nav.Uri);
-    string? CurrentPageSubtitle => GetSubtitle(Nav.Uri);
+    private IReadOnlyList<NavItem> SupportNavItems =>
+    [
+        new("/sync-diagnostics", "Sync Diagnostics", "ti ti-heart-rate-monitor", "Queue depth, health, and sync status")
+    ];
 
     protected override void OnInitialized()
     {
-        Nav.LocationChanged += (_, __) => InvokeAsync(StateHasChanged);
+        Nav.LocationChanged += OnLocationChanged;
         StartupState.Changed += OnStartupStateChanged;
     }
 
-    void OnStartupStateChanged()
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        var theme = await JS.InvokeAsync<string>("getTheme");
+        isDark = string.Equals(theme, "dark", StringComparison.OrdinalIgnoreCase);
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        isNavOpen = false;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private void OnStartupStateChanged()
     {
         _ = InvokeAsync(StateHasChanged);
     }
 
-    string GetTitle(string uri)
-    {
-        var path = new Uri(uri).AbsolutePath.ToLowerInvariant();
-
-        return path switch
-        {
-            "/" => "MES Dashboard",
-            "/tool-utilization" => "MES Tool Status",
-            "/wiptrack" => "Work In Process",
-            "/ceis-msglogs" => "CEIS Message Logs",
-            "/lot-genealogy" => "Lot Genealogy",
-            "/taskboard" => "Task Board",
-            "/sync-diagnostics" => "Sync Diagnostics",
-            _ => "MES Dashboard"
-        };
-    }
-
-    string? GetSubtitle(string uri)
-    {
-        var path = new Uri(uri).AbsolutePath.ToLowerInvariant();
-
-        return path switch
-        {
-            "/taskboard" => "Shared work assignment & monitoring",
-            "/tool-utilization" => "Live tool overview & quick diagnostics",
-            "/wiptrack" => "Lot flow, status and aging",
-            "/ceis-msglogs" => "Tool-to-host message trace",
-            "/lot-genealogy" => "Upstream traceability, branch history and export",
-            "/sync-diagnostics" => "Client-side sync health, queue depth and last error state",
-            "/" => "Operational overview",
-            _ => null
-        };
-    }
-
-    void ToggleTheme()
+    private void ToggleTheme()
     {
         isDark = !isDark;
         JS.InvokeVoidAsync("setTheme", isDark ? "dark" : "light");
     }
 
-    [Inject] IJSRuntime JS { get; set; } = default!;
+    private void ToggleNav()
+    {
+        isNavOpen = !isNavOpen;
+    }
+
+    private void CloseNavForMobile()
+    {
+        isNavOpen = false;
+    }
+
+    private static string GetInitials(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return "ME";
+        }
+
+        var initials = value
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(part => char.ToUpperInvariant(part[0]))
+            .Take(2)
+            .ToArray();
+
+        return initials.Length == 0 ? "ME" : new string(initials);
+    }
 
     public void Dispose()
     {
+        Nav.LocationChanged -= OnLocationChanged;
         StartupState.Changed -= OnStartupStateChanged;
     }
+
+    private sealed record NavItem(string Href, string Label, string Icon, string Caption, bool MatchAll = false);
 }

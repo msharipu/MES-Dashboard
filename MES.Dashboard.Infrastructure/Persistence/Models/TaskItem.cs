@@ -1,3 +1,4 @@
+using MES.Dashboard.Domain.Tasks;
 using SQLite;
 
 namespace MES.Dashboard.Infrastructure.Persistence.Models;
@@ -12,10 +13,10 @@ public sealed class TaskItem
     public string Title { get; set; } = string.Empty;
 
     [NotNull]
-    public string Status { get; set; } = "backlog";
+    public string Status { get; set; } = TaskWorkflow.Backlog;
 
     [NotNull]
-    public string Priority { get; set; } = "P2";
+    public string Priority { get; set; } = TaskWorkflow.PriorityP2;
 
     public string Owner { get; set; } = string.Empty;
     public string ToolId { get; set; } = string.Empty;

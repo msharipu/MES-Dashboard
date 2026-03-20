@@ -2,6 +2,8 @@ namespace MES.Dashboard.Application.Operations.Contracts;
 
 public class WipRow
 {
+    public const string ContextName = OperationsBoundedContexts.WipTracking;
+
     public string LotId { get; set; } = string.Empty;
     public string Product { get; set; } = string.Empty;
     public string Type { get; set; } = string.Empty;

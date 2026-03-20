@@ -1,4 +1,5 @@
-﻿using SQLite;
+using MES.Dashboard.Domain.Tasks;
+using SQLite;
 
 namespace MauiApp1.Models;
 
@@ -12,10 +13,10 @@ public sealed class TaskItem
     public string Title { get; set; } = string.Empty;
 
     [NotNull]
-    public string Status { get; set; } = "backlog";
+    public string Status { get; set; } = TaskWorkflow.Backlog;
 
     [NotNull]
-    public string Priority { get; set; } = "P2";
+    public string Priority { get; set; } = TaskWorkflow.PriorityP2;
 
     public string Owner { get; set; } = string.Empty;
     public string ToolId { get; set; } = string.Empty;
@@ -37,10 +38,10 @@ public sealed class TaskItem
     [Ignore]
     public int PriorityRank => Priority switch
     {
-        "P0" => 0,
-        "P1" => 1,
-        "P2" => 2,
-        "P3" => 3,
+        TaskWorkflow.PriorityP0 => 0,
+        TaskWorkflow.PriorityP1 => 1,
+        TaskWorkflow.PriorityP2 => 2,
+        TaskWorkflow.PriorityP3 => 3,
         _ => 9
     };
 

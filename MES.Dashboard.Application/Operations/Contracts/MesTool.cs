@@ -2,6 +2,8 @@ namespace MES.Dashboard.Application.Operations.Contracts;
 
 public class MesTool
 {
+    public const string ContextName = OperationsBoundedContexts.ToolUtilization;
+
     public string ResId { get; set; } = string.Empty;
     public string ResDesc { get; set; } = string.Empty;
     public string ResType { get; set; } = string.Empty;

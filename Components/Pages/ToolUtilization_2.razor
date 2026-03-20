@@ -19,190 +19,173 @@ else
     var unknownTools = filteredList.Where(t => GetToolSeverity(t) == ToolSeverity.Unknown).ToList();
 
     <div class="tool-page d-flex flex-column gap-3">
-        <section class="tool-hero card">
-            <div class="card-body">
-                <div class="d-flex flex-column flex-xl-row justify-content-between gap-4">
-                    <div>
-                        <div class="tool-hero-label">Operations Overview</div>
-                        <h2 class="tool-hero-title">Equipment status at a glance</h2>
-                        <div class="tool-hero-subtitle">
-                            Critical tools are grouped first so engineers and operators can identify abnormal conditions without scanning the full fleet.
-                        </div>
-                    </div>
-
-                    <div class="tool-refresh-meta">
-                        <div class="tool-hero-label">Current View</div>
-                        <div class="fw-semibold">@GetViewLabel()</div>
-                        <div class="text-secondary small">Showing @filteredList.Count of @Tools.Count tools</div>
-                        <div class="text-secondary small mt-2">Refreshed @FormatRefreshTime(lastLoadedAtUtc)</div>
-                        <button type="button"
-                                class="btn btn-sm btn-outline-primary mt-3"
-                                disabled="@isRefreshing"
-                                @onclick="ReloadToolsAsync">
-                            @(isRefreshing ? "Refreshing..." : "Refresh view")
-                        </button>
-                    </div>
+        <AppPageHero Eyebrow="Equipment"
+                     Title="Equipment status at a glance"
+                     Subtitle="Critical tools are grouped first so engineers and operators can identify abnormal conditions without scanning the full fleet."
+                     Chips="@ToolHeroChips(filteredList)">
+            <Actions>
+                <div class="tool-refresh-meta">
+                    <div class="tool-hero-label">Current View</div>
+                    <div class="fw-semibold">@GetViewLabel()</div>
+                    <div class="text-secondary small">Showing @filteredList.Count of @Tools.Count tools</div>
+                    <div class="text-secondary small mt-2">Refreshed @FormatRefreshTime(lastLoadedAtUtc)</div>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-primary mt-3"
+                            disabled="@isRefreshing"
+                            @onclick="ReloadToolsAsync">
+                        @(isRefreshing ? "Refreshing..." : "Refresh view")
+                    </button>
                 </div>
+            </Actions>
+        </AppPageHero>
 
-                <div class="tool-summary-grid mt-4">
-                    @foreach (var card in SummaryCards(filteredList))
-                    {
-                        <div class="tool-summary-card">
-                            <div class="tool-summary-label">@card.Label</div>
-                            <div class="tool-summary-value @card.ValueClass">@card.Value</div>
-                            <div class="tool-summary-meta">@card.Description</div>
-                        </div>
-                    }
-                </div>
+        <AppStatGrid Items="@ToolSummaryStatCards(filteredList)" />
 
-                <div class="tool-insights-grid mt-3">
-                    @foreach (var insight in BuildInsights(filteredList))
-                    {
-                        <div class="tool-insight-chip">
-                            <div class="tool-insight-label">@insight.Label</div>
-                            <div class="tool-insight-value">@insight.Value</div>
-                            <div class="tool-insight-meta">@insight.Description</div>
-                        </div>
-                    }
+        <section class="tool-insights-grid">
+            @foreach (var insight in BuildInsights(filteredList))
+            {
+                <div class="tool-insight-chip">
+                    <div class="tool-insight-label">@insight.Label</div>
+                    <div class="tool-insight-value">@insight.Value</div>
+                    <div class="tool-insight-meta">@insight.Description</div>
                 </div>
-            </div>
+            }
         </section>
 
-        <section class="card">
-            <div class="card-header d-flex align-items-center justify-content-between">
-                <div>
-                    <div class="fw-bold">Quick filters</div>
-                    <div class="text-secondary small">Keep search and high-signal toggles visible. Move the rest into a refinement panel.</div>
-                </div>
-
+        <AppSectionCard Title="Quick filters"
+                        Subtitle="Keep search and high-signal toggles visible. Move the rest into a refinement panel.">
+            <HeaderActions>
                 <button type="button"
                         class="btn btn-sm btn-outline-secondary"
                         @onclick="ToggleAdvancedFilters">
                     @(showAdvancedFilters ? "Hide refine view" : $"Refine view ({ActiveAdvancedFilterCount})")
                 </button>
-            </div>
+            </HeaderActions>
 
-            <div class="card-body d-flex flex-column gap-3">
-                <div class="row g-3 align-items-end">
-                    <div class="col-12 col-xl-5">
-                        <label class="form-label">Tool search</label>
-                        <input class="form-control" placeholder="e.g. DBD101" @bind="toolSearch" />
-                    </div>
+            <ChildContent>
+                <div class="d-flex flex-column gap-3">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-12 col-xl-5">
+                            <label class="form-label">Tool search</label>
+                            <input class="form-control" placeholder="e.g. DBD101" @bind="toolSearch" />
+                        </div>
 
-                    <div class="col-12 col-xl-5">
-                        <label class="form-label">Fast toggles</label>
-                        <div class="tool-filter-toggle-group">
-                            <button type="button"
-                                    class="tool-filter-toggle @(criticalOnly ? "is-active is-critical" : string.Empty)"
-                                    @onclick="ToggleCriticalOnly">
-                                Critical only
-                            </button>
-                            <button type="button"
-                                    class="tool-filter-toggle @(onlyWithLots ? "is-active is-lot" : string.Empty)"
-                                    @onclick="ToggleOnlyWithLots">
-                                Has lots
-                            </button>
-                            <button type="button"
-                                    class="tool-filter-toggle @(onlyBlockedPorts ? "is-active is-blocked" : string.Empty)"
-                                    @onclick="ToggleOnlyBlockedPorts">
-                                Blocked ports
+                        <div class="col-12 col-xl-5">
+                            <label class="form-label">Fast toggles</label>
+                            <div class="tool-filter-toggle-group">
+                                <button type="button"
+                                        class="tool-filter-toggle @(criticalOnly ? "is-active is-critical" : string.Empty)"
+                                        @onclick="ToggleCriticalOnly">
+                                    Critical only
+                                </button>
+                                <button type="button"
+                                        class="tool-filter-toggle @(onlyWithLots ? "is-active is-lot" : string.Empty)"
+                                        @onclick="ToggleOnlyWithLots">
+                                    Has lots
+                                </button>
+                                <button type="button"
+                                        class="tool-filter-toggle @(onlyBlockedPorts ? "is-active is-blocked" : string.Empty)"
+                                        @onclick="ToggleOnlyBlockedPorts">
+                                    Blocked ports
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-xl-2 d-flex justify-content-xl-end">
+                            <button type="button" class="btn btn-outline-secondary w-100 w-xl-auto" @onclick="ResetFilters">
+                                Reset filters
                             </button>
                         </div>
                     </div>
 
-                    <div class="col-12 col-xl-2 d-flex justify-content-xl-end">
-                        <button type="button" class="btn btn-outline-secondary w-100 w-xl-auto" @onclick="ResetFilters">
-                            Reset filters
-                        </button>
-                    </div>
+                    @if (ActiveFilterTokens.Count > 0)
+                    {
+                        <div class="tool-active-filters">
+                            <div class="tool-active-filters-label">Active filters</div>
+                            <div class="tool-active-filter-list">
+                                @foreach (var token in ActiveFilterTokens)
+                                {
+                                    <span class="tool-active-filter-chip">@token</span>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    @if (showAdvancedFilters)
+                    {
+                        <div class="tool-advanced-filters">
+                            <div class="row g-3 align-items-end">
+                                <div class="col-sm-3">
+                                    <label class="form-label">Area</label>
+                                    <select class="form-select" @bind="selectedArea">
+                                        <option value="">All areas</option>
+                                        @foreach (var a in Areas)
+                                        {
+                                            <option value="@a">@a</option>
+                                        }
+                                    </select>
+                                </div>
+
+                                <div class="col-sm-3">
+                                    <label class="form-label">Type</label>
+                                    <select class="form-select" @bind="selectedResType">
+                                        <option value="">All types</option>
+                                        @foreach (var t in ResTypes)
+                                        {
+                                            <option value="@t">@t</option>
+                                        }
+                                    </select>
+                                </div>
+
+                                <div class="col-sm-3">
+                                    <label class="form-label">Port state</label>
+                                    <select class="form-select" @bind="portState">
+                                        <option value="">All</option>
+                                        <option value="RTL">RTL</option>
+                                        <option value="RTU">RTU</option>
+                                        <option value="LDCM">LDCM</option>
+                                        <option value="UDCM">UDCM</option>
+                                        <option value="TB">TB</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-sm-3">
+                                    <label class="form-label">Control state</label>
+                                    <select class="form-select" @bind="ctrlMode">
+                                        <option value="">All</option>
+                                        <option value="OR">OR</option>
+                                        <option value="OL">OL</option>
+                                        <option value="OF">OF</option>
+                                        <option value="IDLE">IDLE</option>
+                                        <option value="WAIT">WAIT</option>
+                                        <option value="DOWN">DOWN</option>
+                                        <option value="ERROR">ERROR</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-sm-3">
+                                    <label class="form-check">
+                                        <input class="form-check-input" type="checkbox" @bind="onlyWithPorts" />
+                                        <span class="form-check-label">Only tools with ports</span>
+                                    </label>
+                                </div>
+
+                                <div class="col-sm-3">
+                                    <label class="form-check">
+                                        <input class="form-check-input" type="checkbox" @bind="onlyProblemTools" />
+                                        <span class="form-check-label">Only problems (OF/DOWN/ERROR)</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    }
                 </div>
+            </ChildContent>
+        </AppSectionCard>
 
-                @if (ActiveFilterTokens.Count > 0)
-                {
-                    <div class="tool-active-filters">
-                        <div class="tool-active-filters-label">Active filters</div>
-                        <div class="tool-active-filter-list">
-                            @foreach (var token in ActiveFilterTokens)
-                            {
-                                <span class="tool-active-filter-chip">@token</span>
-                            }
-                        </div>
-                    </div>
-                }
-
-                @if (showAdvancedFilters)
-                {
-                    <div class="tool-advanced-filters">
-                        <div class="row g-3 align-items-end">
-                            <div class="col-sm-3">
-                                <label class="form-label">Area</label>
-                                <select class="form-select" @bind="selectedArea">
-                                    <option value="">All areas</option>
-                                    @foreach (var a in Areas)
-                                    {
-                                        <option value="@a">@a</option>
-                                    }
-                                </select>
-                            </div>
-
-                            <div class="col-sm-3">
-                                <label class="form-label">Type</label>
-                                <select class="form-select" @bind="selectedResType">
-                                    <option value="">All types</option>
-                                    @foreach (var t in ResTypes)
-                                    {
-                                        <option value="@t">@t</option>
-                                    }
-                                </select>
-                            </div>
-
-                            <div class="col-sm-3">
-                                <label class="form-label">Port state</label>
-                                <select class="form-select" @bind="portState">
-                                    <option value="">All</option>
-                                    <option value="RTL">RTL</option>
-                                    <option value="RTU">RTU</option>
-                                    <option value="LDCM">LDCM</option>
-                                    <option value="UDCM">UDCM</option>
-                                    <option value="TB">TB</option>
-                                </select>
-                            </div>
-
-                            <div class="col-sm-3">
-                                <label class="form-label">Control state</label>
-                                <select class="form-select" @bind="ctrlMode">
-                                    <option value="">All</option>
-                                    <option value="OR">OR</option>
-                                    <option value="OL">OL</option>
-                                    <option value="OF">OF</option>
-                                    <option value="IDLE">IDLE</option>
-                                    <option value="WAIT">WAIT</option>
-                                    <option value="DOWN">DOWN</option>
-                                    <option value="ERROR">ERROR</option>
-                                </select>
-                            </div>
-
-                            <div class="col-sm-3">
-                                <label class="form-check">
-                                    <input class="form-check-input" type="checkbox" @bind="onlyWithPorts" />
-                                    <span class="form-check-label">Only tools with ports</span>
-                                </label>
-                            </div>
-
-                            <div class="col-sm-3">
-                                <label class="form-check">
-                                    <input class="form-check-input" type="checkbox" @bind="onlyProblemTools" />
-                                    <span class="form-check-label">Only problems (OF/DOWN/ERROR)</span>
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                }
-            </div>
-        </section>
-
-        <section class="card">
-            <div class="card-body">
+        <AppSectionCard Title="Legend"
+                        Subtitle="A quick decoding guide for equipment control and port transfer states.">
+            <div>
                 <div class="tool-legend-grid">
                     <div>
                         <div class="text-secondary small fw-semibold mb-2">Equipment control</div>
@@ -225,7 +208,7 @@ else
                     </div>
                 </div>
             </div>
-        </section>
+        </AppSectionCard>
 
         @foreach (var group in BuildSections(criticalTools, attentionTools, healthyTools, unknownTools))
         {
@@ -683,6 +666,24 @@ else
         yield return new("Healthy", tools.Count(t => GetToolSeverity(t) == ToolSeverity.Healthy).ToString(), "Remote or idle tools", "is-healthy");
         yield return new("Blocked ports", tools.Count(HasBlockedPort).ToString(), "Tools with at least one TB port", "is-critical");
         yield return new("Active lots", tools.Count(HasActiveLots).ToString(), "Tools currently holding lot IDs", string.Empty);
+    }
+
+    IReadOnlyList<string> ToolHeroChips(IReadOnlyCollection<MES.Dashboard.Application.Operations.Contracts.MesTool> tools)
+    {
+        return
+        [
+            $"{tools.Count} tools in view",
+            $"{tools.Count(t => GetToolSeverity(t) == ToolSeverity.Critical)} critical tools",
+            $"{tools.Count(HasBlockedPort)} blocked tools",
+            "Responsive fleet diagnostics"
+        ];
+    }
+
+    IReadOnlyList<AppStatCardModel> ToolSummaryStatCards(IReadOnlyCollection<MES.Dashboard.Application.Operations.Contracts.MesTool> tools)
+    {
+        return SummaryCards(tools)
+            .Select(card => new AppStatCardModel(card.Label, card.Value, card.Description, card.ValueClass))
+            .ToList();
     }
 
     IEnumerable<InsightCard> BuildInsights(IReadOnlyCollection<MES.Dashboard.Application.Operations.Contracts.MesTool> tools)

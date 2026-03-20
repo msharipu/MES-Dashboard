@@ -12,6 +12,7 @@ The goal is to reduce risk, improve maintainability, and make the current offlin
 - reduce architectural inconsistency incrementally
 - prefer small, testable changes over broad rewrites
 - keep MAUI focused on UI and platform integration
+- define bounded contexts before expanding shared models
 
 ## Current Strategic Position
 The task board and sync subsystem are the most mature parts of the solution.
@@ -27,6 +28,33 @@ The Oracle-backed dashboard modules are useful, but they are not yet as structur
 
 That means the best next move is not more feature sprawl.
 The best next move is stabilization and consolidation.
+
+Before additional feature growth, the codebase needs explicit bounded contexts so task collaboration, sync, genealogy, operational reads, attachment transfer, and identity concerns do not continue to drift together.
+
+## Phase 0: Define Bounded Contexts
+Status:
+- complete
+
+Objective:
+Make the domain boundaries explicit before the next feature wave.
+
+Recommended work:
+1. publish a bounded-context map for the solution
+2. assign each major namespace/project to a context owner
+3. identify cross-context contracts that should remain application-level only
+4. separate context language in docs so task, sync, genealogy, and operations are not described as one model
+5. identify any shared primitives that should become common value objects instead of duplicated strings
+
+Why this phase first:
+- the codebase already mixes several domain languages
+- without named contexts, future refactors will keep blending responsibilities
+- context clarity will make the later refactors safer and easier to test
+
+Definition of done:
+- each major feature area has an explicit context owner
+- docs describe the contexts and their seams
+- new work can be placed into a context without ambiguity
+- genealogy services now expose explicit sub-context names for traversal, query, input resolution, enrichment, and export
 
 ## Roadmap
 
@@ -113,6 +141,10 @@ Definition of done:
 - sync and attachment status are visible in the task workflow itself
 
 ## Phase D: Bring Oracle Dashboard Modules into the Layered Architecture
+Status:
+- operational dashboard contract types and query services now carry explicit context names for WIP and tool utilization
+- CEIS query normalization is intentionally deferred
+
 Objective:
 Remove the current architecture split where task collaboration is layered but other dashboard modules are still less structured.
 
@@ -187,9 +219,10 @@ Definition of done:
 ## Recommended Delivery Order
 
 ### Next 30 Days
-1. implement migration/version strategy
-2. refactor `SyncOrchestrator`
-3. add diagnostics UI and server health improvements
+1. define bounded contexts and update architecture docs
+2. implement migration/version strategy
+3. refactor `SyncOrchestrator`
+4. add diagnostics UI and server health improvements
 
 ### Next 60-90 Days
 1. improve conflict UX
@@ -211,11 +244,12 @@ Definition of done:
 ## Recommended Decision Points
 These are the main architectural decisions the team should make explicitly rather than by drift.
 
-1. Should the task board remain embedded in the dashboard, or become a separate bounded context/service over time?
-2. What is the target production authentication model for the sync API?
-3. What is the attachment retention policy on client and server?
-4. Will Oracle-backed modules be migrated into the layered architecture as a funded workstream, or only opportunistically?
-5. What level of conflict resolution UX is required for production rollout across multiple teams or shifts?
+1. Which bounded contexts are core versus supporting versus read-only?
+2. Should the task board remain embedded in the dashboard, or become a separate bounded context/service over time?
+3. What is the target production authentication model for the sync API?
+4. What is the attachment retention policy on client and server?
+5. Will Oracle-backed modules be migrated into the layered architecture as a funded workstream, or only opportunistically?
+6. What level of conflict resolution UX is required for production rollout across multiple teams or shifts?
 
 ## Suggested Immediate Next Actions
 1. create a technical work item for SQL Server migration/version governance

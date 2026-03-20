@@ -8,6 +8,8 @@ public sealed class GenealogyEnrichmentService(
     IGenealogyQueryService queryService,
     ILogger<GenealogyEnrichmentService> logger) : IGenealogyEnrichmentService
 {
+    public const string ContextName = GenealogyServiceContexts.Enrichment;
+
     public async Task EnrichAsync(LotGenealogyTreeResponse response, bool includeTimeline, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

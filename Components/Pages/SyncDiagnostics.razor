@@ -5,99 +5,26 @@
 
 <PageTitle>Sync Diagnostics</PageTitle>
 
-<div class="row g-3 mb-4">
-    <div class="col-12 col-md-6 col-xl-3">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-secondary text-uppercase small mb-2">Outbox</div>
-                <div class="display-6 fw-semibold">@Snapshot.PendingOutboxCount</div>
-                <div class="text-secondary small">Pending task mutations</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-12 col-md-6 col-xl-3">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-secondary text-uppercase small mb-2">Attachments</div>
-                <div class="display-6 fw-semibold">@Snapshot.PendingAttachmentCount</div>
-                <div class="text-secondary small">Pending uploads or downloads</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-12 col-md-6 col-xl-3">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-secondary text-uppercase small mb-2">Conflicts</div>
-                <div class="display-6 fw-semibold">@Snapshot.OpenConflictCount</div>
-                <div class="text-secondary small">Open items requiring resolution</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-12 col-md-6 col-xl-3">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-secondary text-uppercase small mb-2">Circuit</div>
-                <div class="display-6 fw-semibold">@(Snapshot.CircuitOpen ? "Open" : "Closed")</div>
-                <div class="text-secondary small">Short circuits: @Snapshot.ShortCircuits</div>
-            </div>
-        </div>
-    </div>
+<AppPageHero Eyebrow="Reliability"
+             Title="Client sync health"
+             Subtitle="Review queue depth, push and pull timing, skipped items, and recent errors from the offline-first client runtime."
+             Chips="@SyncHeroChips">
+    <Actions>
+        <button class="btn btn-outline-secondary" @onclick="RefreshAsync" disabled="@IsBusy">
+            Refresh
+        </button>
+        <button class="btn btn-primary" @onclick="RunSyncAsync" disabled="@IsBusy">
+            @(IsBusy ? "Running..." : "Sync Now")
+        </button>
+    </Actions>
+</AppPageHero>
+
+<div class="app-page-section">
+    <AppStatGrid Items="@PrimaryStats" />
 </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-12 col-md-6 col-xl-3">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-secondary text-uppercase small mb-2">Last Push</div>
-                <div class="fs-4 fw-semibold">@FormatDateTime(Snapshot.LastSuccessfulPushUtc)</div>
-                <div class="text-secondary small">Duration: @FormatDuration(Snapshot.LastPushDurationMs)</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-12 col-md-6 col-xl-3">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-secondary text-uppercase small mb-2">Last Pull</div>
-                <div class="fs-4 fw-semibold">@FormatDateTime(Snapshot.LastSuccessfulPullUtc)</div>
-                <div class="text-secondary small">Duration: @FormatDuration(Snapshot.LastPullDurationMs)</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-12 col-md-6 col-xl-3">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-secondary text-uppercase small mb-2">Skipped Tasks</div>
-                <div class="display-6 fw-semibold">@Snapshot.SkippedTaskDeltaCount</div>
-                <div class="text-secondary small">Pull deltas skipped because local state wins</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-12 col-md-6 col-xl-3">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <div class="text-secondary text-uppercase small mb-2">Skipped Attachments</div>
-                <div class="display-6 fw-semibold">@Snapshot.SkippedAttachmentDeltaCount</div>
-                <div class="text-secondary small">Attachment deltas skipped during pull/apply</div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="card border-0 shadow-sm mb-4">
-    <div class="card-body d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
-        <div>
-            <div class="h4 mb-1">Client Sync Health</div>
-            <div class="text-secondary">Live telemetry from the offline-first client runtime.</div>
-        </div>
-        <div class="d-flex gap-2">
-            <button class="btn btn-outline-secondary" @onclick="RefreshAsync" disabled="@IsBusy">
-                Refresh
-            </button>
-            <button class="btn btn-primary" @onclick="RunSyncAsync" disabled="@IsBusy">
-                @(IsBusy ? "Running..." : "Sync Now")
-            </button>
-        </div>
-    </div>
+<div class="app-page-section">
+    <AppStatGrid Items="@SecondaryStats" />
 </div>
 
 @if (Snapshot.CircuitOpen)
@@ -109,99 +36,111 @@
 
 <div class="row g-3">
     <div class="col-12 col-xl-7">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-header bg-transparent border-0 pb-0">
-                <div class="h5 mb-0">Run Summary</div>
-            </div>
-            <div class="card-body">
-                <dl class="row mb-0">
-                    <dt class="col-sm-5 text-secondary">Last successful sync</dt>
-                    <dd class="col-sm-7">@FormatDateTime(Snapshot.LastSuccessfulRunUtc)</dd>
+        <AppSectionCard Title="Run Summary"
+                        Subtitle="Live telemetry from the offline-first sync runtime.">
+            <dl class="row mb-0">
+                <dt class="col-sm-5 text-secondary">Last successful sync</dt>
+                <dd class="col-sm-7">@FormatDateTime(Snapshot.LastSuccessfulRunUtc)</dd>
 
-                    <dt class="col-sm-5 text-secondary">Last successful push</dt>
-                    <dd class="col-sm-7">@FormatDateTime(Snapshot.LastSuccessfulPushUtc)</dd>
+                <dt class="col-sm-5 text-secondary">Last successful push</dt>
+                <dd class="col-sm-7">@FormatDateTime(Snapshot.LastSuccessfulPushUtc)</dd>
 
-                    <dt class="col-sm-5 text-secondary">Last successful pull</dt>
-                    <dd class="col-sm-7">@FormatDateTime(Snapshot.LastSuccessfulPullUtc)</dd>
+                <dt class="col-sm-5 text-secondary">Last successful pull</dt>
+                <dd class="col-sm-7">@FormatDateTime(Snapshot.LastSuccessfulPullUtc)</dd>
 
-                    <dt class="col-sm-5 text-secondary">Last failed sync</dt>
-                    <dd class="col-sm-7">@FormatDateTime(Snapshot.LastFailedRunUtc)</dd>
+                <dt class="col-sm-5 text-secondary">Last failed sync</dt>
+                <dd class="col-sm-7">@FormatDateTime(Snapshot.LastFailedRunUtc)</dd>
 
-                    <dt class="col-sm-5 text-secondary">Last run duration</dt>
-                    <dd class="col-sm-7">@FormatDuration(Snapshot.LastRunDurationMs)</dd>
+                <dt class="col-sm-5 text-secondary">Last run duration</dt>
+                <dd class="col-sm-7">@FormatDuration(Snapshot.LastRunDurationMs)</dd>
 
-                    <dt class="col-sm-5 text-secondary">Last push duration</dt>
-                    <dd class="col-sm-7">@FormatDuration(Snapshot.LastPushDurationMs)</dd>
+                <dt class="col-sm-5 text-secondary">Last push duration</dt>
+                <dd class="col-sm-7">@FormatDuration(Snapshot.LastPushDurationMs)</dd>
 
-                    <dt class="col-sm-5 text-secondary">Last pull duration</dt>
-                    <dd class="col-sm-7">@FormatDuration(Snapshot.LastPullDurationMs)</dd>
+                <dt class="col-sm-5 text-secondary">Last pull duration</dt>
+                <dd class="col-sm-7">@FormatDuration(Snapshot.LastPullDurationMs)</dd>
 
-                    <dt class="col-sm-5 text-secondary">Last HTTP latency</dt>
-                    <dd class="col-sm-7">@FormatDuration(Snapshot.LastHttpLatencyMs)</dd>
+                <dt class="col-sm-5 text-secondary">Last HTTP latency</dt>
+                <dd class="col-sm-7">@FormatDuration(Snapshot.LastHttpLatencyMs)</dd>
 
-                    <dt class="col-sm-5 text-secondary">Total runs</dt>
-                    <dd class="col-sm-7">@Snapshot.TotalRuns</dd>
+                <dt class="col-sm-5 text-secondary">Total runs</dt>
+                <dd class="col-sm-7">@Snapshot.TotalRuns</dd>
 
-                    <dt class="col-sm-5 text-secondary">Successful runs</dt>
-                    <dd class="col-sm-7">@Snapshot.SuccessfulRuns</dd>
+                <dt class="col-sm-5 text-secondary">Successful runs</dt>
+                <dd class="col-sm-7">@Snapshot.SuccessfulRuns</dd>
 
-                    <dt class="col-sm-5 text-secondary">Failed runs</dt>
-                    <dd class="col-sm-7">@Snapshot.FailedRuns</dd>
+                <dt class="col-sm-5 text-secondary">Failed runs</dt>
+                <dd class="col-sm-7">@Snapshot.FailedRuns</dd>
 
-                    <dt class="col-sm-5 text-secondary">Conflict events</dt>
-                    <dd class="col-sm-7">@Snapshot.ConflictCount</dd>
-                </dl>
-            </div>
-        </div>
+                <dt class="col-sm-5 text-secondary">Conflict events</dt>
+                <dd class="col-sm-7">@Snapshot.ConflictCount</dd>
+            </dl>
+        </AppSectionCard>
     </div>
 
     <div class="col-12 col-xl-5">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-header bg-transparent border-0 pb-0">
-                <div class="h5 mb-0">Last Error</div>
-            </div>
-            <div class="card-body">
-                @if (string.IsNullOrWhiteSpace(Snapshot.LastErrorSummary))
-                {
-                    <div class="text-secondary">No recent sync error recorded.</div>
-                }
-                else
-                {
-                    <div class="alert alert-danger mb-0" role="alert">
-                        @Snapshot.LastErrorSummary
-                    </div>
-                }
-            </div>
-        </div>
+        <AppSectionCard Title="Last Error"
+                        Subtitle="Most recent sync failure recorded on the client.">
+            @if (string.IsNullOrWhiteSpace(Snapshot.LastErrorSummary))
+            {
+                <div class="text-secondary">No recent sync error recorded.</div>
+            }
+            else
+            {
+                <div class="alert alert-danger mb-0" role="alert">
+                    @Snapshot.LastErrorSummary
+                </div>
+            }
+        </AppSectionCard>
     </div>
 </div>
 
-<div class="card border-0 shadow-sm mt-3">
-    <div class="card-header bg-transparent border-0 pb-0">
-        <div class="h5 mb-0">Pull Apply Skips</div>
-    </div>
-    <div class="card-body">
-        <dl class="row mb-0">
-            <dt class="col-sm-4 text-secondary">Skipped task deltas</dt>
-            <dd class="col-sm-8">@Snapshot.SkippedTaskDeltaCount</dd>
+<AppSectionCard Title="Pull Apply Skips"
+                Subtitle="These counters increase when local pending or conflict state blocks incoming server changes.">
+    <dl class="row mb-0">
+        <dt class="col-sm-4 text-secondary">Skipped task deltas</dt>
+        <dd class="col-sm-8">@Snapshot.SkippedTaskDeltaCount</dd>
 
-            <dt class="col-sm-4 text-secondary">Skipped attachment deltas</dt>
-            <dd class="col-sm-8">@Snapshot.SkippedAttachmentDeltaCount</dd>
+        <dt class="col-sm-4 text-secondary">Skipped attachment deltas</dt>
+        <dd class="col-sm-8">@Snapshot.SkippedAttachmentDeltaCount</dd>
 
-            <dt class="col-sm-4 text-secondary">Skipped task tombstones</dt>
-            <dd class="col-sm-8">@Snapshot.SkippedTaskTombstoneCount</dd>
+        <dt class="col-sm-4 text-secondary">Skipped task tombstones</dt>
+        <dd class="col-sm-8">@Snapshot.SkippedTaskTombstoneCount</dd>
 
-            <dt class="col-sm-4 text-secondary">Skipped attachment tombstones</dt>
-            <dd class="col-sm-8">@Snapshot.SkippedAttachmentTombstoneCount</dd>
-        </dl>
-    </div>
-</div>
+        <dt class="col-sm-4 text-secondary">Skipped attachment tombstones</dt>
+        <dd class="col-sm-8">@Snapshot.SkippedAttachmentTombstoneCount</dd>
+    </dl>
+</AppSectionCard>
 
 @code {
     private readonly CancellationTokenSource _disposeCts = new();
     private SyncTelemetrySnapshot Snapshot = new();
     private bool IsBusy;
     private Task? _pollingTask;
+
+    private IReadOnlyList<string> SyncHeroChips =>
+    [
+        "Queue depth visibility",
+        "Push and pull timing",
+        "Circuit-breaker state",
+        "Skipped-item telemetry"
+    ];
+
+    private IReadOnlyList<AppStatCardModel> PrimaryStats =>
+    [
+        new("Outbox", Snapshot.PendingOutboxCount.ToString(), "Pending task mutations"),
+        new("Attachments", Snapshot.PendingAttachmentCount.ToString(), "Pending uploads or downloads"),
+        new("Conflicts", Snapshot.OpenConflictCount.ToString(), "Open items requiring resolution"),
+        new("Circuit", Snapshot.CircuitOpen ? "Open" : "Closed", $"Short circuits: {Snapshot.ShortCircuits}")
+    ];
+
+    private IReadOnlyList<AppStatCardModel> SecondaryStats =>
+    [
+        new("Last Push", FormatDateTime(Snapshot.LastSuccessfulPushUtc), $"Duration: {FormatDuration(Snapshot.LastPushDurationMs)}"),
+        new("Last Pull", FormatDateTime(Snapshot.LastSuccessfulPullUtc), $"Duration: {FormatDuration(Snapshot.LastPullDurationMs)}"),
+        new("Skipped Tasks", Snapshot.SkippedTaskDeltaCount.ToString(), "Pull deltas skipped because local state wins"),
+        new("Skipped Attachments", Snapshot.SkippedAttachmentDeltaCount.ToString(), "Attachment deltas skipped during pull/apply")
+    ];
 
     protected override Task OnInitializedAsync()
     {

@@ -50,11 +50,11 @@ public sealed class OutboxService : IOutboxService
         return new OutboxEntry
         {
             OutboxId = Guid.NewGuid(),
-            EntityType = "Task",
+            EntityType = SyncEntityTypes.Task,
             EntityId = task.TaskId,
             OperationType = operationType,
             PayloadJson = payload,
-            Status = "Pending",
+            Status = OutboxStatuses.Pending,
             RetryCount = 0,
             CreatedAt = DateTime.UtcNow
         };
@@ -73,11 +73,11 @@ public sealed class OutboxService : IOutboxService
         return new OutboxEntry
         {
             OutboxId = Guid.NewGuid(),
-            EntityType = "Task",
+            EntityType = SyncEntityTypes.Task,
             EntityId = taskId,
-            OperationType = "Delete",
+            OperationType = SyncOperationTypes.Delete,
             PayloadJson = payload,
-            Status = "Pending",
+            Status = OutboxStatuses.Pending,
             RetryCount = 0,
             CreatedAt = DateTime.UtcNow
         };

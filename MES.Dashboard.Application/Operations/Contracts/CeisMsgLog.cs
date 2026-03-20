@@ -2,6 +2,8 @@ namespace MES.Dashboard.Application.Operations.Contracts;
 
 public class CeisMsgLog
 {
+    public const string ContextName = OperationsBoundedContexts.CeisMessageLogs;
+
     public string ResId { get; set; } = string.Empty;
     public DateTime TranTime { get; set; }
     public int SeqNum { get; set; }

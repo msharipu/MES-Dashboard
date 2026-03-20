@@ -6,6 +6,8 @@ namespace MES.SyncApi.Services.Genealogy;
 
 public sealed class GenealogyQueryService(IGenealogyOracleRepository repository) : IGenealogyQueryService
 {
+    public const string ContextName = GenealogyServiceContexts.Query;
+
     private const string ResolveLotFromCurrentSql = """
         SELECT LOT_ID, OPER, LOT_CMF_4
         FROM MWIPLOTSTS

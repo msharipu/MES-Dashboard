@@ -11,6 +11,8 @@ public sealed class GenealogyTraversalService(
     IGenealogyEnrichmentService enrichmentService,
     ILogger<GenealogyTraversalService> logger) : IGenealogyTraversalService
 {
+    public const string ContextName = GenealogyServiceContexts.Traversal;
+
     private const string AssemblyStopOperId = "11010";
     private const string PanelLinkOperId = "21040";
     private static readonly Regex SystemLotPattern = new(@".+#S\d+$", RegexOptions.Compiled | RegexOptions.IgnoreCase);

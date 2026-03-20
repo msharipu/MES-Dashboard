@@ -8,6 +8,8 @@ public sealed class GenealogyInputResolutionService(
     IGenealogyQueryService queryService,
     ILogger<GenealogyInputResolutionService> logger) : IGenealogyInputResolutionService
 {
+    public const string ContextName = GenealogyServiceContexts.InputResolution;
+
     public Task ValidateRequestAsync(LotGenealogySearchRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

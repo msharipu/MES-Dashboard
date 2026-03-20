@@ -34,13 +34,31 @@ Key technical characteristics:
 ### 2. Domain Layer: `MES.Dashboard.Domain`
 This project holds domain concepts that should remain independent from UI, MAUI, SQLite, HTTP, or Oracle concerns.
 
-Current domain scope is focused on task board entities:
+Current domain scope is primarily focused on the task collaboration bounded context:
 - task
 - task note
 - task attachment
 - task activity log
 
-This is the beginning of a proper bounded context split, although not all dashboard domains have been moved yet.
+The broader solution is beginning to separate into explicit bounded contexts:
+- task collaboration
+- synchronization
+- attachment transfer
+- operational dashboard reads
+- genealogy
+- identity and access
+
+These contexts still share solution boundaries, but they should not all share one generic business model.
+
+The first concrete bounded-context primitives now exist in code through `MES.Dashboard.Domain.Contexts.BoundedContexts` and shared workflow/status helpers for task collaboration, synchronization, and attachment transfer.
+
+Operational dashboard and genealogy contracts now also expose explicit context names through their application-layer contract namespaces, so those read-heavy areas are no longer only implied by page or service names.
+
+The server-side genealogy services also now expose explicit sub-context names through `MES.SyncApi.Services.Genealogy.GenealogyServiceContexts`, which makes the traversal, query, input-resolution, enrichment, and export responsibilities easier to reason about independently.
+
+The sync push and pull processors now also consume the shared sync contract vocabulary for entity types, outcomes, and queue states, which keeps the offline-first sync boundary more consistent end-to-end.
+
+The operational dashboard read boundary now has explicit context markers for WIP and tool-utilization services in both the contract layer and the Oracle service layer, while the CEIS query files are intentionally deferred for a later pass because they are not the current priority.
 
 ### 3. Application Layer: `MES.Dashboard.Application`
 This project defines contracts and application-facing abstractions.
@@ -314,6 +332,7 @@ The presence of dedicated application and infrastructure test projects is a stro
 ## Current Architectural Constraints
 - the MAUI app still contains some orchestration and model-mapping complexity that should move further toward application services
 - the system still mixes client-side Oracle-read dashboards, server-side genealogy APIs, and synchronized task collaboration inside one client shell
+- bounded contexts are not yet fully codified in project and namespace structure, so some cross-context language still leaks through the codebase
 - SQLite now uses explicit schema versioning and ordered migrations, but SQL Server schema governance should still be formalized
 - startup initialization is now centralized through an explicit startup service in `MauiProgram.cs`, but this path still deserves dedicated tests if startup behavior becomes more complex
 - sync orchestration is now split across dedicated push, pull, cursor, and queue-metrics services, although startup initialization is still the next cleanup area
@@ -321,6 +340,13 @@ The presence of dedicated application and infrastructure test projects is a stro
 ## Recommendations
 
 ### Near-Term
+1. Define and document the bounded contexts explicitly:
+   - task collaboration
+   - synchronization
+   - attachment transfer
+   - operational dashboard
+   - genealogy
+   - identity and access
 1. Extend the same migration/version governance discipline to SQL Server and keep SQLite migrations covered by upgrade tests.
 2. Split `SyncOrchestrator` into smaller services:
    - scheduler

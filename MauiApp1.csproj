@@ -96,6 +96,7 @@
       <Compile Remove="Class\MESOracleService.cs" />
       <Compile Remove="Class\MesToolService.cs" />
       <Compile Remove="MES.Dashboard.Domain\**\*.cs" />
+      <Compile Remove="MES.Dashboard.Domain.Tests\**\*.cs" />
       <Compile Remove="MES.Dashboard.Application\**\*.cs" />
       <Compile Remove="MES.Dashboard.Infrastructure\**\*.cs" />
       <Compile Remove="MauiApp1.Tests\**\*.cs" />
@@ -109,6 +110,7 @@
       <Content Remove="Components\Pages\ToolUtilization.razor" />
       <Content Remove="wwwroot\css\ToolUtilization.css" />
       <Content Remove="MES.Dashboard.Domain\**\*" />
+      <Content Remove="MES.Dashboard.Domain.Tests\**\*" />
       <Content Remove="MES.Dashboard.Application\**\*" />
       <Content Remove="MES.Dashboard.Infrastructure\**\*" />
       <Content Remove="MauiApp1.Tests\**\*" />
@@ -117,6 +119,7 @@
       <Content Remove="MES.SyncApi\**\*" />
       <Content Remove="MES.SyncApi.Tests\**\*" />
       <EmbeddedResource Remove="MES.Dashboard.Domain\**\*" />
+      <EmbeddedResource Remove="MES.Dashboard.Domain.Tests\**\*" />
       <EmbeddedResource Remove="MES.Dashboard.Application\**\*" />
       <EmbeddedResource Remove="MES.Dashboard.Infrastructure\**\*" />
       <EmbeddedResource Remove="MauiApp1.Tests\**\*" />
@@ -155,7 +158,11 @@
 
     <ItemGroup>
       <Folder Include="docs\database\" />
-      <Folder Include="wwwroot\images\" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <None Include="wwwroot\images\board view.PNG" />
+      <None Include="wwwroot\images\mainPNG.PNG" />
     </ItemGroup>
 
 </Project>

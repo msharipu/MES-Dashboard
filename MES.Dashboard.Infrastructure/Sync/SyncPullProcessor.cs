@@ -51,8 +51,8 @@ public sealed class SyncPullProcessor(
                     ApplyAttachmentDeltas(sqlConn, pullResponse.Attachments, ref skippedAttachmentDeltas);
                 }
 
-                ApplyTaskTombstones(sqlConn, pullResponse.Tombstones.Where(t => t.EntityType == "Task"), filesPendingDelete, ref skippedTaskTombstones);
-                ApplyAttachmentTombstones(sqlConn, pullResponse.Tombstones.Where(t => t.EntityType == "Attachment"), filesPendingDelete, ref skippedAttachmentTombstones);
+                ApplyTaskTombstones(sqlConn, pullResponse.Tombstones.Where(t => t.EntityType == SyncEntityTypes.Task), filesPendingDelete, ref skippedTaskTombstones);
+                ApplyAttachmentTombstones(sqlConn, pullResponse.Tombstones.Where(t => t.EntityType == SyncEntityTypes.Attachment), filesPendingDelete, ref skippedAttachmentTombstones);
             });
 
             DeleteFiles(filesPendingDelete);
@@ -125,7 +125,7 @@ public sealed class SyncPullProcessor(
                 sqlConn.Update(existing);
             }
 
-            sqlConn.Execute("DELETE FROM Tombstones WHERE EntityType = 'Task' AND EntityId = ?", delta.TaskId);
+            sqlConn.Execute("DELETE FROM Tombstones WHERE EntityType = ? AND EntityId = ?", SyncEntityTypes.Task, delta.TaskId);
         }
     }
 
@@ -180,7 +180,7 @@ public sealed class SyncPullProcessor(
             }
 
             var existingQueue = sqlConn.Table<AttachmentQueueItem>()
-                .Where(x => x.AttachmentId == attachment.AttachmentId && x.OperationType == "Download" && x.Status != "Processed")
+                .Where(x => x.AttachmentId == attachment.AttachmentId && x.OperationType == AttachmentQueueOperationTypes.Download && x.Status != AttachmentQueueStatuses.Processed)
                 .FirstOrDefault();
 
             if (existingQueue is null)
@@ -190,7 +190,7 @@ public sealed class SyncPullProcessor(
                     QueueId = Guid.NewGuid(),
                     AttachmentId = attachment.AttachmentId,
                     TaskId = attachment.TaskId,
-                    OperationType = "Download",
+                    OperationType = AttachmentQueueOperationTypes.Download,
                     LocalPath = expectedPath,
                     PayloadJson = JsonSerializer.Serialize(new AttachmentQueuePayloadDto
                     {
@@ -207,7 +207,7 @@ public sealed class SyncPullProcessor(
                     MimeType = attachment.MimeType,
                     SizeBytes = attachment.SizeBytes,
                     HashSha256 = attachment.ContentHashSha256,
-                    Status = "Pending",
+                    Status = AttachmentQueueStatuses.Pending,
                     CreatedAt = DateTime.UtcNow
                 });
             }
@@ -237,8 +237,8 @@ public sealed class SyncPullProcessor(
             sqlConn.Execute("DELETE FROM TaskNotes WHERE TaskId = ?", tombstone.EntityId);
             sqlConn.Execute("DELETE FROM TaskActivityLog WHERE TaskId = ?", tombstone.EntityId);
             sqlConn.Execute("DELETE FROM Tasks WHERE TaskId = ?", tombstone.EntityId);
-            sqlConn.Execute("DELETE FROM Outbox WHERE EntityType = 'Task' AND EntityId = ?", tombstone.EntityId);
-            sqlConn.Execute("DELETE FROM Tombstones WHERE EntityType = 'Task' AND EntityId = ?", tombstone.EntityId);
+            sqlConn.Execute("DELETE FROM Outbox WHERE EntityType = ? AND EntityId = ?", SyncEntityTypes.Task, tombstone.EntityId);
+            sqlConn.Execute("DELETE FROM Tombstones WHERE EntityType = ? AND EntityId = ?", SyncEntityTypes.Task, tombstone.EntityId);
         }
     }
 
@@ -261,7 +261,7 @@ public sealed class SyncPullProcessor(
 
             sqlConn.Execute("DELETE FROM AttachmentQueue WHERE AttachmentId = ?", tombstone.EntityId);
             sqlConn.Execute("DELETE FROM TaskAttachments WHERE AttachmentId = ?", tombstone.EntityId);
-            sqlConn.Execute("DELETE FROM Tombstones WHERE EntityType = 'Attachment' AND EntityId = ?", tombstone.EntityId);
+            sqlConn.Execute("DELETE FROM Tombstones WHERE EntityType = ? AND EntityId = ?", SyncEntityTypes.Attachment, tombstone.EntityId);
         }
     }
 
@@ -275,19 +275,25 @@ public sealed class SyncPullProcessor(
     private static bool HasPendingTaskState(SQLite.SQLiteConnection sqlConn, Guid taskId)
     {
         var hasLocalPending = sqlConn.ExecuteScalar<int>(
-            "SELECT COUNT(1) FROM Outbox WHERE EntityType = 'Task' AND EntityId = ? AND Status IN ('Pending','Conflict')",
-            taskId) > 0;
+            "SELECT COUNT(1) FROM Outbox WHERE EntityType = ? AND EntityId = ? AND Status IN (?, ?)",
+            SyncEntityTypes.Task,
+            taskId,
+            OutboxStatuses.Pending,
+            OutboxStatuses.Conflict) > 0;
         var hasOpenConflict = sqlConn.ExecuteScalar<int>(
-            "SELECT COUNT(1) FROM ConflictInbox WHERE TaskId = ? AND Status = 'Open'",
-            taskId) > 0;
+            "SELECT COUNT(1) FROM ConflictInbox WHERE TaskId = ? AND Status = ?",
+            taskId,
+            ConflictInboxStatuses.Open) > 0;
         return hasLocalPending || hasOpenConflict;
     }
 
     private static bool HasPendingAttachmentState(SQLite.SQLiteConnection sqlConn, Guid attachmentId)
     {
         return sqlConn.ExecuteScalar<int>(
-            "SELECT COUNT(1) FROM AttachmentQueue WHERE AttachmentId = ? AND Status IN ('Pending','Failed')",
-            attachmentId) > 0;
+            "SELECT COUNT(1) FROM AttachmentQueue WHERE AttachmentId = ? AND Status IN (?, ?)",
+            attachmentId,
+            AttachmentQueueStatuses.Pending,
+            AttachmentQueueStatuses.Failed) > 0;
     }
 
     private static void DeleteFiles(IEnumerable<string> filePaths)

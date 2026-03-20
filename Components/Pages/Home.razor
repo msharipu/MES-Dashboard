@@ -1,80 +1,125 @@
-﻿@page "/"
+@page "/"
 <PageTitle>MES Dashboard</PageTitle>
 
-<div class="page-header mb-3">
-    <h1 class="page-title">MES Dashboard</h1>
+<AppPageHero Eyebrow="Operations Home"
+             Title="A cleaner control room for monitoring, traceability, and execution"
+             Subtitle="Use this workspace as the launch point for equipment health, lot genealogy, task coordination, and sync reliability across web and Android."
+             Chips="@HeroChips">
+    <Actions>
+        <a class="btn btn-primary" href="/tool-utilization">
+            <i class="ti ti-arrow-up-right me-1"></i>
+            Open tool overview
+        </a>
+        <a class="btn btn-outline-secondary" href="/taskboard">
+            <i class="ti ti-layout-kanban me-1"></i>
+            Review task board
+        </a>
+    </Actions>
+</AppPageHero>
+
+<div class="app-page-section">
+    <AppStatGrid Items="@PrimaryStats" />
 </div>
 
-<!-- KPI Cards -->
-<div class="row row-cards">
-    <div class="col-sm-4">
-        <div class="card card-stacked">
-            <div class="card-body">
-                <div class="text-secondary">WIP Count</div>
-                <div class="h1">@WipCount</div>
+<div class="home-grid">
+    <div class="home-grid__main">
+        <AppSectionCard Title="Recent Lots"
+                        Subtitle="A quick production pulse so engineers can spot flow, hold, and completion status immediately.">
+            <div class="table-responsive">
+                <table class="table table-vcenter table-hover card-table mb-0">
+                    <thead>
+                        <tr>
+                            <th>Lot ID</th>
+                            <th>Status</th>
+                            <th>Step</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var lot in RecentLots)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@lot.LotId</td>
+                                <td>
+                                    <span class="badge @(lot.Status == "Hold" ? "badge-hold" : lot.Status == "WIP" ? "badge-wip" : "badge-complete")">
+                                        @lot.Status
+                                    </span>
+                                </td>
+                                <td>@lot.Step</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
             </div>
-        </div>
+        </AppSectionCard>
     </div>
 
-    <div class="col-sm-4">
-        <div class="card card-stacked">
-            <div class="card-body">
-                <div class="text-secondary">Lots on Hold</div>
-                <div class="h1 text-danger">@LotsOnHold</div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-sm-4">
-        <div class="card card-stacked">
-            <div class="card-body">
-                <div class="text-secondary">Throughput</div>
-                <div class="h1">@Throughput</div>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Recent Lots -->
-<div class="mt-4 mb-2">
-    <h3 class="page-title">Recent Lots</h3>
-</div>
-
-<div class="card">
-    <div class="table-responsive">
-        <table class="table table-vcenter table-hover card-table">
-            <thead>
-                <tr>
-                    <th>Lot ID</th>
-                    <th>Status</th>
-                    <th>Step</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var lot in RecentLots)
+    <div class="home-grid__side">
+        <AppSectionCard Title="Quick Launch"
+                        Subtitle="Focus on the most complete workflows while the legacy pages stay out of the primary experience.">
+            <div class="home-launch-list">
+                @foreach (var item in QuickLaunchItems)
                 {
-                    <tr>
-                        <td>@lot.LotId</td>
-                        <td>
-                            @* <span class="badge @(lot.Status == "Hold" ? "bg-red" : lot.Status == "WIP" ? "bg-blue" : "bg-green")"> *@
-                            <span class="badge @(lot.Status == "Hold" ? "badge-hold" : lot.Status == "WIP" ? "badge-wip" : "badge-complete")">
-                                @lot.Status
-                            </span>
-                        </td>
-                        <td>@lot.Step</td>
-                    </tr>
+                    <a class="home-launch-item" href="@item.Href">
+                        <div class="home-launch-item__icon"><i class="@item.Icon"></i></div>
+                        <div>
+                            <div class="home-launch-item__title">@item.Title</div>
+                            <div class="home-launch-item__caption">@item.Caption</div>
+                        </div>
+                    </a>
                 }
-            </tbody>
-        </table>
+            </div>
+        </AppSectionCard>
+
+        <AppSectionCard Title="Current Focus"
+                        Subtitle="The polished experience currently centers on the modules below.">
+            <div class="home-focus-list">
+                <div class="home-focus-item">
+                    <span class="app-chip"><i class="ti ti-hexagon-3d"></i> Tool Utilization</span>
+                    <span class="text-secondary">Fleet health, port state, and equipment drill-downs</span>
+                </div>
+                <div class="home-focus-item">
+                    <span class="app-chip"><i class="ti ti-git-merge"></i> Lot Genealogy</span>
+                    <span class="text-secondary">Trace upstream branches, inspect history, and export CSV</span>
+                </div>
+                <div class="home-focus-item">
+                    <span class="app-chip"><i class="ti ti-layout-kanban"></i> Task Board</span>
+                    <span class="text-secondary">Collaborative execution with offline-first sync support</span>
+                </div>
+            </div>
+        </AppSectionCard>
     </div>
 </div>
 
 @code {
-    int WipCount = 128;
-    int LotsOnHold = 4;
-    int Throughput = 36;
+    private int WipCount = 128;
+    private int LotsOnHold = 4;
+    private int Throughput = 36;
 
-    List<LotInfo> RecentLots = new()
+    private IReadOnlyList<string> HeroChips =>
+    [
+        "Responsive web and Android shell",
+        "Dark and light tone support",
+        "Focused navigation",
+        "Operational-first workflow"
+    ];
+
+    private IReadOnlyList<AppStatCardModel> PrimaryStats => 
+    [
+        new("WIP Count", WipCount.ToString(), "Current lots moving through production"),
+        new("Lots on Hold", LotsOnHold.ToString(), "Lots requiring immediate attention", "text-danger"),
+        new("Throughput", Throughput.ToString(), "Completed lots in the active period"),
+        new("Primary modules", "4", "Home, Tools, Genealogy, Task Board")
+    ];
+
+    private IReadOnlyList<QuickLaunchItem> QuickLaunchItems =>
+    [
+        new("/tool-utilization", "Tool Utilization", "ti ti-hexagon-3d", "Inspect live fleet condition and drill into equipment details."),
+        new("/lot-genealogy", "Lot Genealogy", "ti ti-git-merge", "Trace parent-child branches and export genealogy data."),
+        new("/taskboard", "Task Board", "ti ti-layout-kanban", "Coordinate tasks, handoffs, and sync conflict resolution."),
+        new("/sync-diagnostics", "Sync Diagnostics", "ti ti-heart-rate-monitor", "Review push/pull health, queue depth, and error state.")
+    ];
+
+    private List<LotInfo> RecentLots = new()
     {
         new LotInfo { LotId="LOT-1022", Status="WIP", Step="ETCH" },
         new LotInfo { LotId="LOT-1088", Status="Hold", Step="Bake" },
@@ -82,5 +127,12 @@
         new LotInfo { LotId="LOT-1121", Status="WIP", Step="Coat" }
     };
 
-    class LotInfo { public string LotId { get; set; } public string Status { get; set; } public string Step { get; set; } }
+    private sealed class LotInfo
+    {
+        public string LotId { get; set; } = string.Empty;
+        public string Status { get; set; } = string.Empty;
+        public string Step { get; set; } = string.Empty;
+    }
+
+    private sealed record QuickLaunchItem(string Href, string Title, string Icon, string Caption);
 }

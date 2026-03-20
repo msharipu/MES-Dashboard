@@ -39,10 +39,6 @@ namespace MauiApp1.Components.Pages
         private string type = "";
         private bool onlyOverdue;
 
-        public string Category { get; set; } = "MES";
-        public string Shift { get; set; } = "Day";
-        public string Team { get; set; } = "MES";
-
         private readonly List<string> Categories = new() { "Hold", "Tool", "MES", "PM", "Investigation", "Follow-up" };
         private readonly List<string> Teams = new() { "PE", "Yield", "MES", "Maint", "Ops" };
         private readonly List<string> Shifts = new() { "Day", "Night" };
@@ -64,7 +60,6 @@ namespace MauiApp1.Components.Pages
         private bool conflictsCollapsed = true;
 
         private Guid? moveTaskId;
-        private string? hoverCol;
         private bool showModal;
         private bool showDiscardPrompt;
         private bool isTaskModalEscapeRegistered;
@@ -133,6 +128,13 @@ namespace MauiApp1.Components.Pages
             );
 
         private IEnumerable<BoardSummaryCard> SummaryCards => BuildBoardSummaryCards();
+        private IReadOnlyList<string> TaskBoardHeroChips =>
+        [
+            "Offline-first collaboration",
+            "Drag and drop workflow",
+            $"{FilteredTasks.Count()} visible tasks",
+            $"{openConflicts.Count} open conflicts"
+        ];
         private IReadOnlyList<TaskBoardConflictViewModel> ConflictItems => openConflicts
             .Select(conflict => new TaskBoardConflictViewModel(
                 conflict,
@@ -669,6 +671,15 @@ namespace MauiApp1.Components.Pages
             return parts.Count == 0 ? "No active filters" : string.Join(" • ", parts);
         }
 
+        private static string GetColumnSubtitle(string columnKey) => columnKey switch
+        {
+            "backlog" => "Queued and ready for triage",
+            "inprogress" => "Actively being worked",
+            "waiting" => "Blocked or waiting on input",
+            "done" => "Completed and ready to review",
+            _ => "Workflow column"
+        };
+
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
             if (firstRender)
@@ -814,7 +825,6 @@ namespace MauiApp1.Components.Pages
                 moveTaskId = null;
             }
 
-            hoverCol = null;
             await InvokeAsync(StateHasChanged);
         }
 
@@ -828,7 +838,6 @@ namespace MauiApp1.Components.Pages
 
             draggingTaskId = null;
             isDraggingTask = false;
-            hoverCol = null;
             await MoveTaskAsync(parsedTaskId, columnKey, clearManualSelection: true);
             await InvokeAsync(StateHasChanged);
         }

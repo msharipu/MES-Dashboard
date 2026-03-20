@@ -31,16 +31,13 @@ public sealed class TaskActivityService(ITaskRepository taskRepository)
 
     private async Task LogAsync(Guid taskId, string actionType, string oldValue, string newValue, string user)
     {
-        var item = new MES.Dashboard.Domain.Tasks.TaskActivityLog
-        {
-            ActivityId = Guid.NewGuid(),
-            TaskId = taskId,
-            ActionType = actionType,
-            OldValue = oldValue,
-            NewValue = newValue,
-            User = user,
-            CreatedAt = DateTime.UtcNow
-        };
+        var item = MES.Dashboard.Domain.Tasks.TaskActivityLog.Create(
+            taskId,
+            actionType,
+            oldValue,
+            newValue,
+            user,
+            DateTime.UtcNow);
 
         await taskRepository.AddActivityAsync(item);
     }

@@ -8,7 +8,6 @@
     <link rel="stylesheet" href="css/bootstrap/bootstrap.min.css" />
     <link rel="stylesheet" href="css/app.css" />
     <link rel="stylesheet" href="MauiApp1.styles.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont/dist/tabler-icons.min.css">
     <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.39.0/tabler-icons.min.css" rel="stylesheet">
 
     <link href="https://cdn.jsdelivr.net/npm/@tabler/core@1.0.0/dist/css/tabler.min.css" rel="stylesheet">
@@ -45,13 +44,33 @@
         }
     </script>
     <script>
-        // default theme for MAUI startup (pick one)
-        document.documentElement.setAttribute('data-bs-theme', 'light');
-    </script>
-    <script>
-        function setTheme(theme) {
-            document.documentElement.setAttribute('data-bs-theme', theme);
-        }
+        (function () {
+            const storageKey = "mes-dashboard-theme";
+
+            function resolveInitialTheme() {
+                const stored = window.localStorage.getItem(storageKey);
+                if (stored === "dark" || stored === "light") {
+                    return stored;
+                }
+
+                return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+                    ? "dark"
+                    : "light";
+            }
+
+            const initialTheme = resolveInitialTheme();
+            document.documentElement.setAttribute("data-bs-theme", initialTheme);
+
+            window.getTheme = function () {
+                return document.documentElement.getAttribute("data-bs-theme") || "light";
+            };
+
+            window.setTheme = function (theme) {
+                const safeTheme = theme === "dark" ? "dark" : "light";
+                document.documentElement.setAttribute("data-bs-theme", safeTheme);
+                window.localStorage.setItem(storageKey, safeTheme);
+            };
+        })();
     </script>
 
     <script>

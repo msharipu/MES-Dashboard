@@ -4,18 +4,6 @@
     gap: 1rem;
 }
 
-.genealogy-hero {
-    display: grid;
-    grid-template-columns: 1.7fr 0.8fr;
-    gap: 1rem;
-    padding: 1.5rem;
-    border-radius: 24px;
-    background:
-        radial-gradient(circle at top right, rgba(247, 180, 76, 0.22), transparent 30%),
-        linear-gradient(145deg, #122035 0%, #1e3558 52%, #f6f0e7 180%);
-    color: #f8fafc;
-}
-
 .hero-kicker,
 .panel-kicker,
 .summary-label,
@@ -26,26 +14,14 @@
     font-weight: 700;
 }
 
-.genealogy-hero h1 {
-    margin: 0.35rem 0 0.55rem;
-    font-size: clamp(2rem, 4vw, 2.8rem);
-}
-
-.genealogy-hero p {
-    max-width: 48rem;
-    margin: 0;
-    color: rgba(248, 250, 252, 0.86);
-}
-
 .hero-stat {
-    align-self: end;
-    justify-self: end;
     min-width: 220px;
     padding: 1rem 1.1rem;
     border-radius: 18px;
-    background: rgba(255, 255, 255, 0.1);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: var(--app-surface-muted);
+    border: 1px solid var(--app-border);
     backdrop-filter: blur(12px);
+    color: var(--app-text);
 }
 
 .hero-stat strong {
@@ -60,8 +36,8 @@
 .loading-card,
 .empty-result {
     border-radius: 22px;
-    background: #fff;
-    box-shadow: 0 18px 38px rgba(15, 23, 42, 0.08);
+    background: var(--app-surface);
+    box-shadow: var(--app-shadow-sm);
 }
 
 .search-card {
@@ -82,7 +58,7 @@
 
 .depth-help {
     margin-top: 0.4rem;
-    color: #64748b;
+    color: var(--app-text-soft);
     font-size: 0.8rem;
     line-height: 1.4;
 }
@@ -103,7 +79,7 @@
 }
 
 .loading-copy {
-    color: #64748b;
+    color: var(--app-text-soft);
 }
 
 .summary-strip {
@@ -115,8 +91,8 @@
 .summary-block {
     padding: 0.95rem 1rem;
     border-radius: 18px;
-    background: linear-gradient(180deg, #fff8ef 0%, #fff 100%);
-    border: 1px solid #f1e2cd;
+    background: linear-gradient(180deg, var(--app-surface-muted) 0%, var(--app-surface) 100%);
+    border: 1px solid var(--app-border);
 }
 
 .summary-block strong {
@@ -162,15 +138,15 @@
     align-items: start;
     padding: 0.8rem 0.9rem;
     border-radius: 16px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--app-surface-muted);
+    border: 1px solid var(--app-border);
 }
 
 .admin-warning-count {
     min-width: 32px;
     padding: 0.2rem 0.5rem;
     border-radius: 999px;
-    background: #122035;
+    background: var(--app-primary);
     color: #fff;
     font-size: 0.78rem;
     font-weight: 700;
@@ -178,7 +154,7 @@
 }
 
 .admin-warning-message {
-    color: #475569;
+    color: var(--app-text-soft);
 }
 
 .genealogy-tree {
@@ -199,9 +175,9 @@
     gap: 0.85rem;
     width: 100%;
     text-align: left;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--app-border);
     border-radius: 18px;
-    background: linear-gradient(180deg, #fff, #f8fafc);
+    background: linear-gradient(180deg, var(--app-surface-strong), var(--app-surface-muted));
     padding: 0.9rem 1rem;
     transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
@@ -209,8 +185,8 @@
 .genealogy-node-card:hover,
 .genealogy-node-card.is-selected {
     transform: translateY(-1px);
-    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
-    border-color: #d97706;
+    box-shadow: var(--app-shadow-sm);
+    border-color: var(--app-primary);
 }
 
 .genealogy-node-expander {
@@ -228,7 +204,7 @@
 }
 
 .expander-chip {
-    background: #122035;
+    background: var(--app-primary);
     color: #fff;
     font-weight: 700;
     cursor: pointer;
@@ -262,14 +238,14 @@
 .stage-pill {
     padding: 0.15rem 0.55rem;
     border-radius: 999px;
-    background: #eff6ff;
-    color: #1d4ed8;
+    background: var(--app-primary-soft);
+    color: var(--app-primary-strong);
     font-size: 0.78rem;
 }
 
 .stage-pill {
-    background: #fef3c7;
-    color: #9a3412;
+    background: var(--app-warning-soft);
+    color: var(--app-text);
 }
 
 .node-subline,
@@ -279,13 +255,13 @@
 .genealogy-detail-empty,
 .genealogy-empty,
 .empty-result {
-    color: #64748b;
+    color: var(--app-text-soft);
 }
 
 .genealogy-children {
     margin-left: 1.4rem;
     padding-left: 1rem;
-    border-left: 2px dashed #d6dee9;
+    border-left: 2px dashed var(--app-border-strong);
     display: flex;
     flex-direction: column;
     gap: 0.7rem;
@@ -296,6 +272,17 @@
     justify-content: space-between;
     gap: 1rem;
     margin-bottom: 1rem;
+}
+
+.lot-genealogy-page .btn-dark {
+    background: var(--app-primary);
+    border-color: var(--app-primary);
+}
+
+.lot-genealogy-page .btn-dark:hover,
+.lot-genealogy-page .btn-dark:focus {
+    background: var(--app-primary-strong);
+    border-color: var(--app-primary-strong);
 }
 
 .detail-grid {
